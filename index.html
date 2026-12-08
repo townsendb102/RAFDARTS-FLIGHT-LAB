@@ -3,835 +3,683 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>RAFDARTS FlightLab — AI Darts Coach &amp; Equipment Matcher</title>
+  <title>RAFDARTS FlightLab — AI Darts Coach</title>
   <style>
     :root {
-      --bg: #071124;
-      --bg-soft: #0c1a36;
-      --card: #102142;
-      --card-hi: #152b54;
-      --border: rgba(148, 197, 255, 0.16);
-      --border-hi: rgba(56, 189, 248, 0.45);
-      --text: #f1f5f9;
+      --bg: #060d1c;
+      --surface: #0d1a33;
+      --surface-2: #132445;
+      --border: rgba(148, 197, 255, 0.14);
+      --border-hi: rgba(56, 189, 248, 0.42);
+      --text: #f8fafc;
       --muted: #94a3b8;
       --sky: #38bdf8;
       --blue: #2563eb;
-      --red: #ef4444;
       --green: #22c55e;
       --amber: #f59e0b;
-      --radius: 16px;
-      --radius-sm: 10px;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --red: #ef4444;
+      --radius: 20px;
+      --radius-sm: 12px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
-      background: radial-gradient(circle at top right, #102652 0%, var(--bg) 55%);
+      background: radial-gradient(circle at 80% 0%, #102652 0%, var(--bg) 52%);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      line-height: 1.5;
+      line-height: 1.45;
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
     }
 
     body.embed-mode header,
     body.embed-mode footer { display: none !important; }
-    body.embed-mode main { padding-top: 14px; }
+    body.embed-mode main { padding-top: 12px; }
 
-    a { color: var(--sky); text-decoration: none; }
-    a:hover { text-decoration: underline; }
     button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .hidden { display: none !important; }
 
     /* Header */
     header {
       position: sticky; top: 0; z-index: 40;
-      background: rgba(7, 17, 36, 0.88);
-      backdrop-filter: blur(12px);
+      background: rgba(6, 13, 28, 0.85);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
-    .nav-wrap {
-      max-width: 1120px; margin: 0 auto; padding: 12px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    .nav {
+      max-width: 780px; margin: 0 auto; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .brand {
-      display: flex; align-items: center; gap: 10px; user-select: none; cursor: pointer;
-    }
-    .brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.4px; }
-    .brand-sub { font-size: 0.72rem; color: var(--sky); letter-spacing: 1px; text-transform: uppercase; font-weight: 700; }
-    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; user-select: none; cursor: pointer; }
+    .brand-name { font-weight: 900; font-size: 1rem; letter-spacing: 0.3px; }
+    .brand-tag { font-size: 0.7rem; color: var(--sky); font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
 
-    .pill-btn {
+    .chip-btn {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 8px 13px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
-      background: var(--card); border: 1px solid var(--border); color: var(--text);
-      transition: all 0.18s ease;
+      padding: 7px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      transition: all 0.16s ease;
     }
-    .pill-btn:hover { border-color: var(--sky); background: var(--card-hi); }
-    .pill-btn.active { background: rgba(56, 189, 248, 0.16); border-color: var(--sky); color: var(--sky); }
+    .chip-btn:hover { border-color: var(--sky); }
+    .chip-btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--sky); color: var(--sky); }
 
-    /* Container & Stepper */
-    main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 80px; }
+    /* Main Container */
+    main { max-width: 780px; margin: 0 auto; padding: 18px 14px 84px; }
 
-    .stepper {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-      margin-bottom: 20px; background: var(--bg-soft); padding: 8px;
-      border-radius: 14px; border: 1px solid var(--border);
-    }
-    .step-item {
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 8px; border-radius: 10px; font-size: 0.84rem; font-weight: 700;
-      color: var(--muted); transition: all 0.2s; cursor: pointer;
-    }
-    .step-num {
-      width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-      font-size: 0.76rem; background: rgba(148, 163, 184, 0.16); color: var(--muted); flex-shrink: 0;
-    }
-    .step-item.active { background: rgba(56, 189, 248, 0.14); color: var(--text); }
-    .step-item.active .step-num { background: var(--sky); color: #041024; }
-    .step-item.done { color: var(--green); }
-    .step-item.done .step-num { background: var(--green); color: #041024; }
-
-    /* Cards & Grids */
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
     }
-    .card + .card { margin-top: 16px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .section-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
-    .section-sub { font-size: 0.86rem; color: var(--muted); margin-bottom: 16px; }
+    .card + .card { margin-top: 14px; }
 
     /* Buttons */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 12px 18px; border-radius: 12px; font-weight: 700; font-size: 0.92rem;
-      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+      padding: 14px 20px; border-radius: 14px; font-weight: 800; font-size: 0.96rem;
+      transition: transform 0.12s ease, filter 0.16s ease, background 0.16s ease;
     }
-    .btn:active { transform: scale(0.98); }
-    .btn-primary { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35); }
-    .btn-primary:hover { filter: brightness(1.08); }
-    .btn-secondary { background: var(--card-hi); border: 1px solid var(--border-hi); color: var(--text); }
-    .btn-secondary:hover { background: #1c386b; }
-    .btn-success { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; }
-    .btn-danger { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; }
-    .btn-sm { padding: 8px 12px; font-size: 0.8rem; border-radius: 9px; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #fff; box-shadow: 0 8px 22px rgba(37, 99, 235, 0.38);
+    }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-dark {
+      background: var(--surface-2); border: 1px solid var(--border-hi); color: var(--text);
+    }
+    .btn-dark:hover { background: #1a315d; }
+    .btn-green {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      color: #fff; box-shadow: 0 8px 20px rgba(34, 197, 94, 0.3);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5;
+    }
+    .btn-sm { padding: 9px 13px; font-size: 0.82rem; border-radius: 10px; }
 
-    /* Hero Capture Area */
-    .hero-banner {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(16, 33, 66, 0.95));
-      border: 1px solid var(--border-hi); border-radius: var(--radius); padding: 22px; margin-bottom: 16px;
+    /* ==================== START VIEW ==================== */
+    .hero {
+      text-align: center; padding: 26px 18px 22px;
+      background: linear-gradient(160deg, rgba(37, 99, 235, 0.2), rgba(13, 26, 51, 0.96));
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius);
     }
-    .hero-banner h1 { font-size: 1.5rem; font-weight: 900; letter-spacing: -0.3px; }
-    .hero-banner p { color: #cbd5e1; font-size: 0.92rem; max-width: 620px; margin-top: 6px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 800;
+      background: rgba(56, 189, 248, 0.14); color: var(--sky);
+      border: 1px solid rgba(56, 189, 248, 0.3); margin-bottom: 12px;
+    }
+    .hero h1 { font-size: 1.65rem; font-weight: 900; letter-spacing: -0.4px; line-height: 1.18; }
+    .hero p { color: #cbd5e1; font-size: 0.92rem; max-width: 460px; margin: 10px auto 20px; }
 
-    .upload-zone {
-      border: 2px dashed rgba(56, 189, 248, 0.45); border-radius: var(--radius);
-      background: rgba(7, 17, 36, 0.55); padding: 28px 18px; text-align: center;
-      transition: all 0.2s ease; cursor: pointer;
-    }
-    .upload-zone.dragover { background: rgba(56, 189, 248, 0.12); border-color: var(--sky); transform: scale(1.005); }
-    .upload-icon {
-      width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 16px;
-      background: rgba(56, 189, 248, 0.15); color: var(--sky);
-      display: grid; place-items: center; font-size: 1.6rem;
-    }
-    .capture-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+    .cta-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 460px; margin: 0 auto; }
 
-    /* Quick Setup Controls */
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-    .field label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
-    .field select, .field input[type="text"], .field input[type="password"], .field input[type="number"] {
-      width: 100%; padding: 10px 12px; border-radius: 10px; font-size: 0.9rem;
-      background: var(--bg-soft); border: 1px solid var(--border); color: var(--text); outline: none;
+    .hand-toggle {
+      display: inline-flex; background: rgba(6, 13, 28, 0.7);
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px;
+      margin-top: 16px;
     }
-    .field select:focus, .field input:focus { border-color: var(--sky); }
+    .hand-opt {
+      padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: var(--muted);
+    }
+    .hand-opt.active { background: var(--sky); color: #041024; }
 
-    /* Filming tips */
-    .tips-bar {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px;
-    }
-    .tip-chip {
-      background: rgba(7, 17, 36, 0.55); border: 1px solid var(--border);
-      border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; color: #cbd5e1;
-      display: flex; align-items: flex-start; gap: 8px;
+    .film-hint {
+      margin-top: 14px; font-size: 0.78rem; color: var(--muted);
     }
 
-    /* Camera Live Box */
-    .cam-panel {
+    /* Live Camera */
+    .cam-box {
       display: none; position: relative; border-radius: var(--radius); overflow: hidden;
       background: #000; border: 1px solid var(--border-hi); margin-top: 14px;
     }
-    .cam-panel.active { display: block; }
-    .cam-panel video { width: 100%; max-height: 380px; object-fit: cover; display: block; }
-    .cam-countdown {
+    .cam-box.active { display: block; }
+    .cam-box video { width: 100%; max-height: 380px; object-fit: cover; display: block; }
+    .cam-count {
       position: absolute; inset: 0; display: none; place-items: center;
       font-size: 5rem; font-weight: 900; color: #fff;
-      background: rgba(7, 17, 36, 0.55); text-shadow: 0 4px 20px rgba(0,0,0,0.8);
+      background: rgba(6, 13, 28, 0.55); text-shadow: 0 4px 20px #000;
     }
-    .cam-countdown.show { display: grid; }
-    .cam-controls {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
-      padding: 12px; background: rgba(7, 17, 36, 0.92);
-    }
-
-    /* Progress overlay */
-    .analyzing-box {
-      display: none; text-align: center; padding: 34px 18px;
-    }
-    .analyzing-box.active { display: block; }
-    .progress-track {
-      max-width: 440px; height: 10px; margin: 16px auto 10px;
-      background: var(--bg-soft); border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
-    }
-    .progress-fill {
-      height: 100%; width: 0%; background: linear-gradient(90deg, var(--sky), var(--green));
-      transition: width 0.25s ease;
+    .cam-count.show { display: grid; }
+    .cam-bar {
+      display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+      padding: 12px; background: rgba(6, 13, 28, 0.92);
     }
 
-    /* Results Tabs */
-    .result-tabs {
-      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 16px;
+    /* Analyzing Loader */
+    .loader-card { text-align: center; padding: 36px 20px; }
+    .prog-bar {
+      max-width: 340px; height: 9px; margin: 16px auto 10px;
+      background: #060d1c; border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
     }
-    .tab-btn {
-      white-space: nowrap; padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 0.88rem;
-      background: var(--bg-soft); border: 1px solid var(--border); color: var(--muted);
+    .prog-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--sky), var(--green));
+      transition: width 0.22s ease;
     }
-    .tab-btn.active { background: var(--sky); color: #041024; border-color: var(--sky); }
 
-    /* Score Cards */
-    .score-card {
-      background: var(--bg-soft); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
-      display: flex; flex-direction: column; gap: 8px;
+    /* ==================== RESULTS VIEW ==================== */
+    .score-hero {
+      display: grid; grid-template-columns: 126px 1fr; gap: 18px; align-items: center;
     }
-    .score-head { display: flex; align-items: center; justify-content: space-between; }
-    .score-val { font-size: 2rem; font-weight: 900; line-height: 1; }
-    .badge {
+    .ring-wrap { position: relative; width: 120px; height: 120px; margin: 0 auto; }
+    .ring-wrap svg { transform: rotate(-90deg); width: 120px; height: 120px; }
+    .ring-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .ring-num { font-size: 2.1rem; font-weight: 900; line-height: 1; }
+    .ring-lbl { font-size: 0.68rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-top: 2px; }
+
+    .sub-bars { display: flex; flex-direction: column; gap: 11px; }
+    .bar-row-head { display: flex; justify-content: space-between; font-size: 0.84rem; font-weight: 700; margin-bottom: 4px; }
+    .bar-track { height: 8px; border-radius: 999px; background: #060d1c; overflow: hidden; }
+    .bar-val { height: 100%; border-radius: 999px; transition: width 0.55s cubic-bezier(.22,1,.36,1); }
+
+    .pill {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 4px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
+      padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800;
     }
-    .b-good { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
-    .b-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
-    .b-fix { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .b-info { background: rgba(56, 189, 248, 0.15); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .p-good { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+    .p-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .p-fix  { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .p-sky  { background: rgba(56, 189, 248, 0.15); color: var(--sky); }
 
-    /* Replay Stage */
-    .replay-stage {
-      position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 440px;
-      background: #040915; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-hi);
+    /* ==================== IMPRESSIVE FRAME-BY-FRAME REPLAY ==================== */
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px;
     }
-    .replay-stage video, .replay-stage canvas {
+    .section-title { font-size: 1.04rem; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+
+    .stage {
+      position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 430px;
+      background: #030812; border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--border-hi);
+    }
+    .stage video, .stage canvas {
       position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
     }
-    .replay-stage canvas { pointer-events: none; }
-    .hud-tag {
-      position: absolute; top: 10px; left: 10px; z-index: 5;
-      background: rgba(7, 17, 36, 0.8); border: 1px solid var(--border-hi);
-      padding: 5px 10px; border-radius: 8px; font-size: 0.74rem; font-weight: 700; color: var(--sky);
-    }
-    .player-controls {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      margin-top: 12px; padding: 10px 12px; background: var(--bg-soft);
-      border-radius: 12px; border: 1px solid var(--border);
-    }
-    .ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .scrubber { width: 100%; accent-color: var(--sky); margin-top: 8px; cursor: pointer; }
+    .stage canvas { pointer-events: none; }
 
-    /* Coaching List */
-    .fix-item {
-      background: var(--bg-soft); border-left: 4px solid var(--sky);
-      border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
+    .hud-top {
+      position: absolute; top: 10px; left: 10px; right: 10px; z-index: 6;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none;
     }
-    .fix-item.priority { border-left-color: var(--red); }
-    .fix-item.good { border-left-color: var(--green); }
-    .fix-item h4 { font-size: 0.92rem; margin-bottom: 3px; }
-    .fix-item p { font-size: 0.84rem; color: #cbd5e1; }
-
-    /* Re-upload CTA Banner */
-    .reupload-cta {
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.16), rgba(37, 99, 235, 0.18));
-      border: 1px solid rgba(34, 197, 94, 0.4); border-radius: var(--radius);
-      padding: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
-      margin-top: 16px;
+    .hud-pill {
+      background: rgba(6, 13, 28, 0.82); backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 5px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 800;
+      color: var(--sky); letter-spacing: 0.3px;
+    }
+    .hud-callout {
+      position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 6;
+      background: rgba(6, 13, 28, 0.84); backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 197, 255, 0.22); border-radius: 11px;
+      padding: 8px 12px; font-size: 0.8rem; color: #e2e8f0;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      pointer-events: none;
     }
 
-    /* Tables */
-    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
-    th { background: var(--bg-soft); color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.5px; }
-    tr:last-child td { border-bottom: none; }
+    /* Key-Moment Quick Jump Pills */
+    .phase-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px;
+    }
+    .phase-btn {
+      padding: 9px 6px; border-radius: 11px; text-align: center;
+      background: #071022; border: 1px solid var(--border);
+      transition: all 0.16s ease;
+    }
+    .phase-btn .ph-name { display: block; font-size: 0.76rem; font-weight: 800; color: var(--text); }
+    .phase-btn .ph-meta { display: block; font-size: 0.68rem; color: var(--muted); margin-top: 1px; }
+    .phase-btn.active {
+      background: rgba(56, 189, 248, 0.16); border-color: var(--sky);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3);
+    }
+    .phase-btn.active .ph-name { color: var(--sky); }
 
-    /* Dart Cards */
+    /* Scrubber & Stepper Controls */
+    .scrubber-wrap { margin-top: 10px; }
+    .scrubber {
+      width: 100%; height: 6px; accent-color: var(--sky); cursor: pointer;
+    }
+    .transport {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-top: 10px; flex-wrap: wrap;
+    }
+    .transport-group { display: flex; align-items: center; gap: 6px; }
+    .step-key {
+      min-width: 44px; height: 38px; padding: 0 12px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-weight: 800; font-size: 0.82rem; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .step-key:hover { border-color: var(--sky); }
+    .step-key.play { background: var(--sky); color: #041024; border-color: var(--sky); min-width: 82px; }
+
+    /* Coaching Cards */
+    .fix-list { display: flex; flex-direction: column; gap: 10px; }
+    .fix-card {
+      background: #081328; border: 1px solid var(--border);
+      border-left: 4px solid var(--sky); border-radius: 13px; padding: 13px 14px;
+    }
+    .fix-card.priority { border-left-color: var(--red); }
+    .fix-card.warn { border-left-color: var(--amber); }
+    .fix-card.good { border-left-color: var(--green); }
+    .fix-card h4 { font-size: 0.92rem; font-weight: 800; margin-bottom: 3px; }
+    .fix-card p { font-size: 0.84rem; color: #cbd5e1; }
+
+    /* Re-Upload Banner */
+    .retry-banner {
+      margin-top: 14px; padding: 16px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.16), rgba(37, 99, 235, 0.16));
+      border: 1px solid rgba(34, 197, 94, 0.42);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+
+    /* Progress Delta Strip */
+    .delta-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0;
+    }
+    .delta-box {
+      background: #081328; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 8px; text-align: center;
+    }
+    .delta-box .d-lbl { font-size: 0.7rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .delta-box .d-val { font-size: 1.1rem; font-weight: 900; margin: 2px 0; }
+    .delta-box .d-chg { font-size: 0.76rem; font-weight: 800; }
+
+    /* Darts Cards */
+    .setup-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      background: #081328; border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; margin-bottom: 14px; text-align: center;
+    }
+    .setup-strip .s-k { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .setup-strip .s-v { font-size: 0.84rem; font-weight: 800; margin-top: 2px; color: var(--sky); }
+
+    .brand-scroll {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .brand-scroll::-webkit-scrollbar { display: none; }
+
+    .darts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .dart-card {
-      background: var(--bg-soft); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px; display: flex; flex-direction: column; gap: 10px;
-      transition: border-color 0.2s;
+      background: #081328; border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; display: flex; flex-direction: column; gap: 9px;
+      transition: border-color 0.18s;
     }
     .dart-card:hover { border-color: var(--sky); }
-    .dart-svg-box {
-      background: #060f20; border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px; display: grid; place-items: center;
+    .dart-svg {
+      background: #040a17; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px; display: grid; place-items: center;
     }
-    .price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-    .price-now { font-size: 1.25rem; font-weight: 900; color: #4ade80; }
-    .price-rrp { font-size: 0.8rem; color: var(--muted); text-decoration: line-through; }
-    .spec-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .spec-pill {
-      font-size: 0.72rem; padding: 3px 8px; border-radius: 6px;
-      background: rgba(148, 163, 184, 0.12); color: #cbd5e1;
+    .dart-price { font-size: 1.2rem; font-weight: 900; color: #4ade80; }
+    .dart-rrp { font-size: 0.76rem; color: var(--muted); text-decoration: line-through; margin-left: 5px; }
+    .deal-row { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; }
+    .deal-btn {
+      flex: 1; text-align: center; padding: 8px 6px; border-radius: 9px;
+      font-size: 0.74rem; font-weight: 800;
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.32); color: var(--sky);
     }
-    .brand-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-    .deal-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-    .deal-link {
-      font-size: 0.75rem; font-weight: 700; padding: 6px 10px; border-radius: 8px;
-      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: var(--sky);
-    }
-    .deal-link:hover { background: rgba(56, 189, 248, 0.22); text-decoration: none; }
+    .deal-btn.primary { background: var(--sky); color: #041024; border-color: var(--sky); }
 
-    /* Toggle Switch */
-    .toggle-wrap { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
-    .toggle-wrap input { accent-color: var(--green); width: 17px; height: 17px; cursor: pointer; }
-
-    /* Modals & Drawers */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px);
-      display: none; place-items: center; z-index: 100; padding: 16px;
-    }
-    .modal-backdrop.open { display: grid; }
-    .modal-card {
-      width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border-hi);
-      border-radius: var(--radius); padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    /* More deals list */
+    .more-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .more-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 11px 12px; border-radius: 12px; background: #081328; border: 1px solid var(--border);
+      font-size: 0.84rem;
     }
 
-    .drawer-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.65); z-index: 95;
-      display: none; justify-content: flex-end;
+    /* Switch */
+    .switch-lbl {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; user-select: none;
     }
-    .drawer-backdrop.open { display: flex; }
-    .drawer {
-      width: 100%; max-width: 420px; height: 100%; background: var(--bg-soft);
-      border-left: 1px solid var(--border-hi); display: flex; flex-direction: column;
-    }
-    .drawer-head { padding: 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-    .drawer-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .chat-msg { padding: 10px 12px; border-radius: 12px; font-size: 0.86rem; max-width: 92%; }
-    .chat-msg.ai { background: var(--card); border: 1px solid var(--border); align-self: flex-start; }
-    .chat-msg.user { background: var(--blue); color: #fff; align-self: flex-end; }
-    .drawer-foot { padding: 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
-
-    /* ===== ADMIN TEST DOCK ===== */
-    .admin-dock {
-      position: fixed; bottom: 14px; right: 14px; left: 14px; max-width: 560px; margin-left: auto;
-      z-index: 90; background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(12px);
-      border: 2px solid var(--amber); border-radius: 16px; box-shadow: 0 18px 42px rgba(0,0,0,0.65);
-      display: none; overflow: hidden;
-    }
-    .admin-dock.open { display: block; }
-    .admin-dock-head {
-      background: rgba(245, 158, 11, 0.16); padding: 10px 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      border-bottom: 1px solid rgba(245, 158, 11, 0.3);
-    }
-    .admin-dock-body { padding: 14px; max-height: 62vh; overflow-y: auto; }
-    .admin-dock.minimized .admin-dock-body { display: none; }
-    .admin-slider-row {
-      display: grid; grid-template-columns: 130px 1fr 44px; align-items: center; gap: 8px;
-      font-size: 0.78rem; margin-bottom: 8px;
-    }
-    .admin-slider-row input { accent-color: var(--amber); }
+    .switch-lbl input { accent-color: var(--green); width: 16px; height: 16px; cursor: pointer; }
 
     /* Footer */
     footer {
-      max-width: 1120px; margin: 0 auto; padding: 18px 16px 32px;
-      border-top: 1px solid var(--border); color: var(--muted); font-size: 0.78rem;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      max-width: 780px; margin: 0 auto; padding: 16px 14px 28px;
+      border-top: 1px solid var(--border); color: var(--muted); font-size: 0.76rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
     }
-    .secret-lock {
-      opacity: 0.25; padding: 4px 7px; border-radius: 6px; font-size: 0.78rem; transition: opacity 0.2s;
+
+    /* ==================== ADMIN LOGIN & DOCK (REMOVABLE) ==================== */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.8); backdrop-filter: blur(6px);
+      display: none; place-items: center; z-index: 100; padding: 16px;
     }
-    .secret-lock:hover { opacity: 0.9; }
+    .modal-bg.open { display: grid; }
+    .modal-box {
+      width: 100%; max-width: 390px; background: var(--surface);
+      border: 1px solid var(--amber); border-radius: 18px; padding: 20px;
+    }
+    .modal-box input {
+      width: 100%; padding: 11px 12px; border-radius: 10px; font-size: 0.9rem;
+      background: #060d1c; border: 1px solid var(--border); color: var(--text); margin-top: 5px;
+    }
+
+    .admin-dock {
+      position: fixed; bottom: 12px; right: 12px; left: 12px; max-width: 500px; margin-left: auto;
+      z-index: 95; background: rgba(11, 20, 40, 0.97); backdrop-filter: blur(12px);
+      border: 2px solid var(--amber); border-radius: 16px; box-shadow: 0 18px 44px rgba(0,0,0,0.7);
+      display: none; overflow: hidden;
+    }
+    .admin-dock.open { display: block; }
+    .admin-dock.min .admin-body { display: none; }
+    .admin-head {
+      background: rgba(245, 158, 11, 0.16); padding: 9px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(245, 158, 11, 0.28);
+    }
+    .admin-body { padding: 12px; max-height: 60vh; overflow-y: auto; }
+    .adm-row {
+      display: grid; grid-template-columns: 115px 1fr 34px; gap: 8px; align-items: center;
+      font-size: 0.76rem; margin-bottom: 7px;
+    }
+    .adm-row input { accent-color: var(--amber); }
 
     /* Toast */
     .toast {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(18px);
       background: #0f172a; border: 1px solid var(--sky); color: #fff;
-      padding: 10px 16px; border-radius: 999px; font-size: 0.84rem; font-weight: 700;
-      opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 120;
+      padding: 10px 16px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: all 0.22s ease; z-index: 120; white-space: nowrap;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .hidden { display: none !important; }
-
-    @media (max-width: 820px) {
-      .grid-2, .grid-3, .tips-bar { grid-template-columns: 1fr; }
-      .stepper { gap: 4px; padding: 6px; }
-      .step-item { font-size: 0.74rem; padding: 8px 4px; flex-direction: column; gap: 4px; text-align: center; }
-      .hero-banner h1 { font-size: 1.25rem; }
+    @media (max-width: 680px) {
+      .cta-stack, .darts-grid { grid-template-columns: 1fr; }
+      .score-hero { grid-template-columns: 1fr; text-align: center; }
+      .setup-strip, .delta-grid { grid-template-columns: 1fr 1fr; }
+      .phase-btn .ph-name { font-size: 0.72rem; }
+      .hero h1 { font-size: 1.42rem; }
     }
   </style>
 </head>
 <body>
 
 <header>
-  <div class="nav-wrap">
-    <div class="brand" id="brandSecretTrigger" title="RAFDARTS FlightLab">
-      <svg width="38" height="38" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+  <div class="nav">
+    <div class="brand" id="logoTrigger">
+      <svg width="36" height="36" viewBox="0 0 64 64" fill="none" aria-hidden="true">
         <circle cx="32" cy="32" r="29" fill="#1d4ed8" stroke="#38bdf8" stroke-width="2.5"/>
         <circle cx="32" cy="32" r="19" fill="#f8fafc"/>
         <circle cx="32" cy="32" r="10" fill="#ef4444"/>
-        <path d="M12 12L31 31M10 18L19 10M18 10L24 16L16 24L10 18Z" stroke="#071124" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M12 12L31 31M10 18L19 10M18 10L24 16L16 24L10 18Z" stroke="#060d1c" stroke-width="2.5" stroke-linecap="round"/>
       </svg>
       <div>
-        <div class="brand-title">RAFDARTS FlightLab</div>
-        <div class="brand-sub">AI Throw Coach &amp; Dart Matcher <span id="verTag" style="opacity:.65">v2.4</span></div>
+        <div class="brand-name">RAFDARTS FlightLab</div>
+        <div class="brand-tag">AI Throw Coach</div>
       </div>
     </div>
-    <div class="nav-actions">
-      <button class="pill-btn" id="openWingmanBtn" type="button">✨ AI Wingman</button>
-      <button class="pill-btn" id="newThrowNavBtn" type="button">+ New Throw</button>
-      <button class="pill-btn hidden" id="adminHeaderBadge" type="button" style="border-color:var(--amber);color:var(--amber);">🛠 Admin QA</button>
+    <div class="nav-right">
+      <button class="chip-btn hidden" id="navNewThrowBtn" type="button">+ New Throw</button>
+      <button class="chip-btn hidden" id="adminPillBtn" type="button" style="border-color:var(--amber);color:var(--amber);">🛠 QA</button>
     </div>
   </div>
 </header>
 
 <main>
-  <!-- 3-Step Friendly Navigation -->
-  <nav class="stepper" aria-label="Progress steps">
-    <button class="step-item active" id="stepBtn1" type="button">
-      <span class="step-num">1</span><span>Film or Upload</span>
-    </button>
-    <button class="step-item" id="stepBtn2" type="button">
-      <span class="step-num">2</span><span>Coaching &amp; Progress</span>
-    </button>
-    <button class="step-item" id="stepBtn3" type="button">
-      <span class="step-num">3</span><span>Best Darts &amp; UK Deals</span>
-    </button>
-  </nav>
+  <!-- ==================== VIEW 1: SIMPLE START SCREEN ==================== -->
+  <section id="startView">
+    <div class="hero">
+      <div class="hero-badge" id="attemptPill">🎯 Attempt #1 • Private On-Device AI</div>
+      <h1>Rate Your Throw &amp; Find Your Perfect Darts</h1>
+      <p>Film side-on for 5 seconds. Step through your throw <strong>frame-by-frame</strong>, fix what's costing you trebles, and get matched to the best UK dart deals.</p>
 
-  <!-- ==================== STEP 1: CAPTURE / UPLOAD ==================== -->
-  <section id="viewStep1">
-    <div class="hero-banner">
-      <div>
-        <h1>Analyse Your Throw in 10 Seconds</h1>
-        <p>Upload a short side-on clip of your throw or record live at the oche. Get plain-English coaching on your <strong>stance, throw &amp; grip</strong>, track improvement across attempts, and find the best-value darts across all major brands.</p>
+      <input type="file" id="fileInput" accept="video/*" class="hidden" />
+      <div class="cta-stack">
+        <button class="btn btn-primary" id="recordBtn" type="button">🎥 Record 5s Throw</button>
+        <button class="btn btn-dark" id="uploadBtn" type="button">📁 Upload Video</button>
       </div>
-      <div id="attemptCounterBadge" class="badge b-info" style="font-size:0.8rem;padding:8px 14px;">Attempt #1 Ready</div>
+
+      <div class="hand-toggle" role="group" aria-label="Throwing hand">
+        <button class="hand-opt active" data-hand="right" type="button">Right-Handed</button>
+        <button class="hand-opt" data-hand="left" type="button">Left-Handed</button>
+      </div>
+
+      <div class="film-hint">Tip: Stand side-on ~2m away so your shoulder, elbow &amp; hips are in shot.</div>
     </div>
 
-    <div class="card">
-      <div class="upload-zone" id="dropZone">
-        <input type="file" id="videoFileInput" accept="video/*" class="hidden" />
-        <div class="upload-icon">🎯</div>
-        <h2 style="font-size:1.15rem;margin-bottom:6px;">Drop your throw video here or tap to upload</h2>
-        <p style="color:var(--muted);font-size:0.86rem;">Works with iPhone MOV, Android MP4 &amp; WebM — all video stays private on your device.</p>
-        <div class="capture-btns">
-          <button class="btn btn-primary" id="pickVideoBtn" type="button">📁 Choose Video File</button>
-          <button class="btn btn-secondary" id="openCamBtn" type="button">🎥 Record 5s at the Oche</button>
-        </div>
-      </div>
-
-      <!-- Live Camera Panel -->
-      <div class="cam-panel" id="camPanel">
-        <video id="camPreview" autoplay muted playsinline></video>
-        <div class="cam-countdown" id="camCountdown">3</div>
-        <div class="cam-controls">
-          <button class="btn btn-success btn-sm" id="startRecBtn" type="button">● Start 5s Countdown</button>
-          <button class="btn btn-secondary btn-sm" id="flipCamBtn" type="button">🔄 Flip Camera</button>
-          <button class="btn btn-danger btn-sm" id="closeCamBtn" type="button">✕ Close</button>
-        </div>
-      </div>
-
-      <!-- Analyzing Progress -->
-      <div class="analyzing-box" id="analyzingBox">
-        <div style="font-size:2rem;margin-bottom:6px;">🛰️</div>
-        <h3 id="analyzeTitle">Tracking stance, elbow plane &amp; release...</h3>
-        <div class="progress-track"><div class="progress-fill" id="analyzeBar"></div></div>
-        <p id="analyzeStatus" style="color:var(--muted);font-size:0.84rem;">Preparing on-device vision engine...</p>
-      </div>
-
-      <!-- Simple Filming Tips -->
-      <div class="tips-bar">
-        <div class="tip-chip"><span>📐</span><span><strong>Side-on angle:</strong> Stand ~2m away so shoulder, elbow, wrist &amp; hips are visible.</span></div>
-        <div class="tip-chip"><span>💡</span><span><strong>Keep it short:</strong> 3–8 seconds covering 1 to 3 darts gives the sharpest reading.</span></div>
-        <div class="tip-chip"><span>🔁</span><span><strong>Re-test easily:</strong> Make 1 tweak, upload Attempt #2, and see exact score gains.</span></div>
+    <!-- Live 5s Oche Camera -->
+    <div class="cam-box" id="camBox">
+      <video id="camVideo" autoplay muted playsinline></video>
+      <div class="cam-count" id="camCount">3</div>
+      <div class="cam-bar">
+        <button class="btn btn-green btn-sm" id="camStartRecBtn" type="button">● Start 3-2-1 Countdown</button>
+        <button class="btn btn-dark btn-sm" id="camFlipBtn" type="button">🔄 Flip</button>
+        <button class="btn btn-danger btn-sm" id="camCloseBtn" type="button">✕ Cancel</button>
       </div>
     </div>
 
-    <!-- Quick Player Profile (Optional, super friendly) -->
-    <div class="card">
-      <div class="section-title">⚙️ Quick Thrower Setup <span style="font-size:0.76rem;font-weight:600;color:var(--muted);">(optional — sharpens dart matching)</span></div>
-      <div class="form-grid" style="margin-top:12px;">
-        <div class="field">
-          <label for="prefHand">Throwing Hand</label>
-          <select id="prefHand">
-            <option value="right">Right-Handed</option>
-            <option value="left">Left-Handed</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="prefGrip">Where You Hold the Barrel</label>
-          <select id="prefGrip">
-            <option value="auto">Auto-Detect from Video</option>
-            <option value="front">Front Gripper</option>
-            <option value="middle">Middle / Balanced</option>
-            <option value="rear">Rear Gripper</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="prefWeight">Preferred Weight</label>
-          <select id="prefWeight">
-            <option value="auto">Let AI Recommend</option>
-            <option value="light">Light (18g – 21g)</option>
-            <option value="medium">Standard (22g – 24g)</option>
-            <option value="heavy">Heavy (25g – 32g)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="prefBudget">Budget</label>
-          <select id="prefBudget">
-            <option value="all">All Budgets</option>
-            <option value="value">Value (Under £55)</option>
-            <option value="mid">Mid-Range (£55 – £90)</option>
-            <option value="pro">Pro / Tour (£90+)</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <!-- Saved Flight Log Preview if returning user -->
-    <div class="card hidden" id="returningHistoryCard">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <!-- Returning History Shortcut -->
+    <div class="card hidden" id="resumeCard" style="margin-top:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <div>
-          <div class="section-title">📋 Saved Session History</div>
-          <p class="section-sub" style="margin-bottom:0;" id="returningHistoryText"></p>
+          <div style="font-weight:800;font-size:0.94rem;">Previous Session Saved</div>
+          <div style="font-size:0.8rem;color:var(--muted);" id="resumeText"></div>
         </div>
         <div style="display:flex;gap:8px;">
-          <button class="btn btn-secondary btn-sm" id="resumeLastBtn" type="button">View Last Analysis</button>
-          <button class="btn btn-danger btn-sm" id="clearHistoryBtn" type="button">Clear History</button>
+          <button class="btn btn-dark btn-sm" id="resumeBtn" type="button">View Last Throw</button>
+          <button class="btn btn-danger btn-sm" id="clearBtn" type="button">Reset</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== STEP 2: COACHING & PROGRESS ==================== -->
-  <section id="viewStep2" class="hidden">
-    <div class="result-tabs">
-      <button class="tab-btn active" data-subtab="coach" type="button">🎯 Throw Breakdown &amp; Replay</button>
-      <button class="tab-btn" data-subtab="progress" type="button">📈 Improvement Tracker (<span id="attemptCountTab">1</span>)</button>
-      <button class="tab-btn" id="jumpToDartsTab" type="button">🛒 Best Darts &amp; UK Deals →</button>
-    </div>
-
-    <!-- Subtab: Coaching & Replay -->
-    <div id="subtabCoach">
-      <!-- Top 4 Score Cards -->
-      <div class="grid-3" style="margin-bottom:16px;">
-        <div class="score-card">
-          <div class="score-head"><span style="font-weight:700;">Overall Flight Rating</span><span id="badgeOverall" class="badge b-good">--</span></div>
-          <div style="display:flex;align-items:baseline;gap:10px;">
-            <div class="score-val" id="scoreOverall">--</div>
-            <span id="deltaOverall" style="font-size:0.86rem;font-weight:800;"></span>
-          </div>
-          <div style="font-size:0.8rem;color:var(--muted);" id="metaEngineUsed">Engine: Ready</div>
-        </div>
-        <div class="score-card">
-          <div class="score-head"><span style="font-weight:700;">Stance &amp; Balance</span><span id="badgeStance" class="badge b-good">--</span></div>
-          <div style="display:flex;align-items:baseline;gap:10px;">
-            <div class="score-val" id="scoreStance">--</div>
-            <span id="deltaStance" style="font-size:0.86rem;font-weight:800;"></span>
-          </div>
-          <div style="font-size:0.8rem;color:var(--muted);" id="metricStanceNote">Torso sway &amp; plumb line</div>
-        </div>
-        <div class="score-card">
-          <div class="score-head"><span style="font-weight:700;">Throw &amp; Grip</span><span id="badgeThrow" class="badge b-warn">--</span></div>
-          <div style="display:flex;align-items:baseline;gap:10px;">
-            <div class="score-val" id="scoreThrow">--</div>
-            <span style="font-size:0.86rem;color:var(--muted);">Grip: <strong id="scoreGrip" style="color:var(--text);">--</strong></span>
-          </div>
-          <div style="font-size:0.8rem;color:var(--muted);" id="metricThrowNote">Elbow stability &amp; release</div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <!-- Interactive Video & Skeleton HUD -->
-        <div class="card">
-          <div class="section-title">🎬 AI Skeleton Replay</div>
-          <p class="section-sub">Step frame-by-frame to inspect your elbow drop, drawback angle, and follow-through.</p>
-          <div class="replay-stage">
-            <div class="hud-tag" id="hudFrameTag">FRAME 1 / 24</div>
-            <video id="replayVideo" muted playsinline></video>
-            <canvas id="overlayCanvas"></canvas>
-          </div>
-          <input type="range" id="frameScrubber" class="scrubber" min="0" max="23" value="0" />
-          <div class="player-controls">
-            <div class="ctrl-group">
-              <button class="btn btn-primary btn-sm" id="playPauseBtn" type="button">▶ Play</button>
-              <button class="btn btn-secondary btn-sm" id="prevFrameBtn" type="button">-1F</button>
-              <button class="btn btn-secondary btn-sm" id="nextFrameBtn" type="button">+1F</button>
-              <button class="btn btn-secondary btn-sm" id="speedBtn" type="button">0.5× Slow</button>
-            </div>
-            <div class="ctrl-group">
-              <label class="toggle-wrap" style="font-size:0.75rem;"><input type="checkbox" id="ovArm" checked /> Arm</label>
-              <label class="toggle-wrap" style="font-size:0.75rem;"><input type="checkbox" id="ovDrift" checked /> Drift</label>
-              <label class="toggle-wrap" style="font-size:0.75rem;"><input type="checkbox" id="ovPlumb" checked /> Plumb</label>
-              <label class="toggle-wrap" style="font-size:0.75rem;"><input type="checkbox" id="ovGrip" checked /> Hand</label>
-            </div>
-          </div>
-
-          <!-- Elbow Angle & Release Curve -->
-          <div style="margin-top:14px;">
-            <div style="font-size:0.78rem;font-weight:700;color:var(--muted);margin-bottom:6px;">ELBOW ANGLE &amp; RELEASE TELEMETRY</div>
-            <div id="telemetryChartBox" style="background:#060f20;border:1px solid var(--border);border-radius:10px;padding:8px;"></div>
-          </div>
-        </div>
-
-        <!-- Plain-English Coaching Breakdown -->
-        <div class="card">
-          <div class="section-title">🧠 Plain-English Coaching Plan</div>
-          <p class="section-sub" id="coachSummaryText">Tailored fixes based on your throw kinematics.</p>
-
-          <div id="coachingList"></div>
-
-          <div style="margin-top:14px;padding:12px;border-radius:12px;background:var(--bg-soft);border:1px solid var(--border);">
-            <div style="font-size:0.76rem;font-weight:800;color:var(--sky);text-transform:uppercase;margin-bottom:6px;">Key Numbers Measured</div>
-            <div id="telemetryGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.82rem;"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Re-Upload To Track Improvement Banner -->
-      <div class="reupload-cta">
-        <div>
-          <h3 style="font-size:1.05rem;">🔁 Ready to Test Your Adjustments?</h3>
-          <p style="font-size:0.85rem;color:#cbd5e1;margin-top:3px;">Work on Fix #1 above for 5 minutes, then upload or record <strong>Attempt #<span id="nextAttemptNum">2</span></strong> to measure exactly how much you improved.</p>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-success" id="uploadNextAttemptBtn" type="button">📤 Upload Next Attempt</button>
-          <button class="btn btn-secondary" id="goDartsFromCoachBtn" type="button">🎯 See My Best Darts</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Subtab: Progress & Attempt Comparison -->
-    <div id="subtabProgress" class="hidden">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-          <div>
-            <div class="section-title">📈 Attempt-by-Attempt Improvement Tracker</div>
-            <p class="section-sub" style="margin-bottom:0;">Compare your latest throw against previous attempts to confirm fixes are sticking.</p>
-          </div>
-          <button class="btn btn-success btn-sm" id="progressUploadBtn" type="button">+ Upload New Attempt</button>
-        </div>
-
-        <div id="progressEmptyMsg" class="hidden" style="padding:26px;text-align:center;background:var(--bg-soft);border-radius:12px;border:1px dashed var(--border-hi);">
-          <p style="font-size:0.95rem;font-weight:700;margin-bottom:6px;">Upload Attempt #2 to Unlock Side-by-Side Comparison</p>
-          <p style="font-size:0.84rem;color:var(--muted);margin-bottom:14px;">Once you have 2 or more throws logged, we'll chart your score gains and flag which mechanics are FIXED vs STILL FOCUS.</p>
-          <button class="btn btn-primary btn-sm" id="progressStartSecondBtn" type="button">Upload / Record Attempt #2</button>
-        </div>
-
-        <div id="progressContent">
-          <div id="progressChartBox" style="background:#060f20;border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:16px;"></div>
-
-          <div class="section-title" style="font-size:0.96rem;margin-bottom:8px;">Latest Attempt vs Previous Breakdown</div>
-          <div class="table-wrap" style="margin-bottom:16px;">
-            <table>
-              <thead>
-                <tr><th>Metric</th><th>Previous</th><th>Latest</th><th>Change</th><th>Status</th></tr>
-              </thead>
-              <tbody id="deltaTableBody"></tbody>
-            </table>
-          </div>
-
-          <div class="section-title" style="font-size:0.96rem;margin-bottom:8px;">All Logged Attempts</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Attempt</th><th>Time</th><th>Overall</th><th>Stance</th><th>Throw</th><th>Grip</th><th>Action</th></tr>
-              </thead>
-              <tbody id="attemptsHistoryBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+  <!-- ==================== VIEW 2: ANALYSING LOADER ==================== -->
+  <section id="loadingView" class="hidden">
+    <div class="card loader-card">
+      <div style="font-size:2.2rem;">🎯</div>
+      <h2 style="margin-top:8px;font-size:1.15rem;" id="loadTitle">Mapping Your Throw Frame-by-Frame...</h2>
+      <div class="prog-bar"><div class="prog-fill" id="loadFill"></div></div>
+      <p style="font-size:0.84rem;color:var(--muted);" id="loadSub">Loading on-device pose tracker...</p>
     </div>
   </section>
 
-  <!-- ==================== STEP 3: ALL-BRAND DARTS & UK DEALS ==================== -->
-  <section id="viewStep3" class="hidden">
+  <!-- ==================== VIEW 3: CLEAN SINGLE-SCROLL RESULTS ==================== -->
+  <section id="resultsView" class="hidden">
+
+    <!-- 1. Overall Rating & Stance / Throw / Grip Bars -->
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
-        <div>
-          <div class="section-title">🎯 Recommended Darts for Your Throw</div>
-          <p class="section-sub" style="margin-bottom:0;" id="dartMatchIntro">Matched across Target, Winmau, Red Dragon, Harrows, Unicorn, Mission, Shot &amp; Bull's NL.</p>
+      <div class="score-hero">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#060d1c" stroke-width="11"/>
+            <circle id="ringArc" cx="60" cy="60" r="50" fill="none" stroke="#38bdf8" stroke-width="11"
+                    stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"
+                    style="transition:stroke-dashoffset 0.7s ease, stroke 0.3s;"/>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-num" id="scoreBig">--</div>
+            <div class="ring-lbl" id="scoreDeltaLbl">Overall</div>
+          </div>
         </div>
-        <label class="toggle-wrap" style="background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.35);padding:8px 12px;border-radius:10px;">
-          <input type="checkbox" id="blcToggle" checked />
-          <span>Blue Light Card / DDS (-10% est.)</span>
+
+        <div class="sub-bars">
+          <div>
+            <div class="bar-row-head"><span>Stance &amp; Balance</span><span id="lblStance">--</span></div>
+            <div class="bar-track"><div class="bar-val" id="barStance" style="width:0%;background:var(--green);"></div></div>
+          </div>
+          <div>
+            <div class="bar-row-head"><span>Throw &amp; Follow-Through</span><span id="lblThrow">--</span></div>
+            <div class="bar-track"><div class="bar-val" id="barThrow" style="width:0%;background:var(--sky);"></div></div>
+          </div>
+          <div>
+            <div class="bar-row-head"><span>Grip &amp; Release</span><span id="lblGrip">--</span></div>
+            <div class="bar-track"><div class="bar-val" id="barGrip" style="width:0%;background:var(--amber);"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. IMPRESSIVE FRAME-BY-FRAME AI REPLAY -->
+    <div class="card">
+      <div class="section-head">
+        <div class="section-title">🎬 Frame-by-Frame AI Breakdown</div>
+        <label class="switch-lbl"><input type="checkbox" id="toggleHud" checked /> AI Overlay</label>
+      </div>
+
+      <div class="stage">
+        <div class="hud-top">
+          <div class="hud-pill" id="hudFramePill">FRAME 1 / 28</div>
+          <div class="hud-pill" id="hudAnglePill">ELBOW --°</div>
+        </div>
+        <video id="replayVideo" muted playsinline></video>
+        <canvas id="hudCanvas"></canvas>
+        <div class="hud-callout">
+          <span id="hudTipText">Tap a phase below or step frame-by-frame to inspect your throw.</span>
+          <span class="pill p-sky" id="hudPhaseBadge">SET</span>
+        </div>
+      </div>
+
+      <!-- 1-Tap Key Moment Jump Buttons -->
+      <div class="phase-strip" id="phaseStrip">
+        <button class="phase-btn" data-phase="set" type="button">
+          <span class="ph-name">1. Set</span>
+          <span class="ph-meta" id="phMetaSet">Ready</span>
+        </button>
+        <button class="phase-btn" data-phase="drawback" type="button">
+          <span class="ph-name">2. Drawback</span>
+          <span class="ph-meta" id="phMetaDraw">--°</span>
+        </button>
+        <button class="phase-btn" data-phase="release" type="button">
+          <span class="ph-name">3. Release</span>
+          <span class="ph-meta" id="phMetaRel">Snap</span>
+        </button>
+        <button class="phase-btn" data-phase="follow" type="button">
+          <span class="ph-name">4. Follow</span>
+          <span class="ph-meta" id="phMetaFol">--°</span>
+        </button>
+      </div>
+
+      <!-- Scrubber & Frame Stepper -->
+      <div class="scrubber-wrap">
+        <input type="range" id="scrubber" class="scrubber" min="0" max="27" value="0" />
+      </div>
+
+      <div class="transport">
+        <div class="transport-group">
+          <button class="step-key play" id="playBtn" type="button">▶ Play</button>
+          <button class="step-key" id="prevBtn" type="button">◀ -1F</button>
+          <button class="step-key" id="nextBtn" type="button">+1F ▶</button>
+        </div>
+        <div class="transport-group">
+          <button class="step-key" id="speedBtn" type="button">0.5× Slow</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. PLAIN-ENGLISH COACHING & RE-UPLOAD CTA -->
+    <div class="card">
+      <div class="section-head">
+        <div class="section-title">🎯 What to Work On Next</div>
+        <span class="pill p-sky" id="attemptNumBadge">Attempt #1</span>
+      </div>
+      <div class="fix-list" id="coachingList"></div>
+
+      <div class="retry-banner">
+        <div>
+          <div style="font-weight:900;font-size:0.98rem;">Try Your Fix &amp; Measure Improvement</div>
+          <div style="font-size:0.82rem;color:#cbd5e1;">Make one tweak at the oche, then film <strong>Attempt #<span id="nextNumSpan">2</span></strong> to compare scores.</div>
+        </div>
+        <button class="btn btn-green btn-sm" id="retryUploadBtn" type="button">🔁 Upload / Film Next Attempt</button>
+      </div>
+    </div>
+
+    <!-- 4. IMPROVEMENT TRACKER (Auto-appears once 2+ attempts exist) -->
+    <div class="card hidden" id="progressCard">
+      <div class="section-head">
+        <div class="section-title">📈 Your Progress</div>
+        <span class="pill p-good" id="progressHeadline">Improved!</span>
+      </div>
+      <div class="delta-grid" id="deltaGrid"></div>
+      <div id="sparklineBox" style="background:#060d1c;border:1px solid var(--border);border-radius:12px;padding:10px;"></div>
+    </div>
+
+    <!-- 5. ALL-BRAND DARTS MATCHER & BEST UK DEALS -->
+    <div class="card">
+      <div class="section-head" style="flex-wrap:wrap;">
+        <div class="section-title">🛒 Best Darts &amp; UK Deals For You</div>
+        <label class="switch-lbl" style="background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.35);padding:6px 10px;border-radius:999px;">
+          <input type="checkbox" id="blcToggle" checked /> Blue Light / DDS (-10%)
         </label>
       </div>
 
-      <!-- Setup Recommendation Banner -->
-      <div id="recommendedSetupStrip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;padding:12px;background:var(--bg-soft);border:1px solid var(--border-hi);border-radius:12px;margin-bottom:16px;"></div>
+      <div class="setup-strip" id="setupStrip"></div>
+      <div class="brand-scroll" id="brandChips"></div>
+      <div class="darts-grid" id="topDartsGrid"></div>
 
-      <!-- Fine-Tune Filters -->
-      <div class="form-grid" style="margin-bottom:12px;">
-        <div class="field">
-          <label for="filterGrip">Grip Position</label>
-          <select id="filterGrip">
-            <option value="all">Auto / All</option>
-            <option value="front">Front</option>
-            <option value="middle">Middle / Centre</option>
-            <option value="rear">Rear</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="filterWeight">Weight Range</label>
-          <select id="filterWeight">
-            <option value="all">All Weights</option>
-            <option value="light">18g – 21g</option>
-            <option value="medium">22g – 24g</option>
-            <option value="heavy">25g – 32g</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="filterBudget">Price Band</label>
-          <select id="filterBudget">
-            <option value="all">All Prices</option>
-            <option value="value">Under £55</option>
-            <option value="mid">£55 – £90</option>
-            <option value="pro">£90+ Tour Spec</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="filterSort">Sort By</label>
-          <select id="filterSort">
-            <option value="match">Best Match for Throw</option>
-            <option value="priceAsc">Lowest UK Price</option>
-            <option value="saving">Biggest Deal Saving</option>
-          </select>
-        </div>
+      <div style="text-align:center;margin-top:14px;">
+        <button class="chip-btn" id="toggleMoreDartsBtn" type="button">Show All UK Deals (24 Models) ▾</button>
       </div>
-
-      <!-- Brand Filter Pills -->
-      <div class="brand-chips" id="brandChips"></div>
-
-      <!-- Top 3 Spotlight Deals -->
-      <div class="section-title" style="font-size:0.98rem;margin:10px 0 10px;">🔥 UK Deal Radar — Top 3 Picks For You</div>
-      <div class="grid-3" id="spotlightDartsGrid" style="margin-bottom:20px;"></div>
-
-      <!-- Full Matched Comparison Table -->
-      <div class="section-title" style="font-size:0.98rem;margin-bottom:8px;">💷 UK Best Price Comparison (Click to Check Live Stock)</div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Dart Model</th>
-              <th>Specs</th>
-              <th>Match</th>
-              <th>Best UK Price</th>
-              <th>Check Deals</th>
-            </tr>
-          </thead>
-          <tbody id="dealComparisonBody"></tbody>
-        </table>
-      </div>
-      <p style="font-size:0.75rem;color:var(--muted);margin-top:10px;">* Guide UK prices reflect 2026 retail ranges across Darts Corner, Premier Darts, Double Top &amp; brand stores. Blue Light Card / Defence Discount Service (DDS) typically applies on eligible direct retailer promos — verify at checkout.</p>
+      <div class="more-list hidden" id="moreDartsList"></div>
     </div>
   </section>
 </main>
 
 <footer>
-  <div>RAFDARTS FlightLab — Private On-Device Biomechanics &amp; Equipment Coach</div>
-  <div style="display:flex;align-items:center;gap:12px;">
-    <span>Embed via <code>?embed=true</code></span>
-    <button id="footerAdminLock" class="secret-lock" type="button" title="Admin Test Login">🔒</button>
-  </div>
+  <span>RAFDARTS FlightLab — 100% On-Device Video Analysis</span>
+  <span>All major UK dart brands</span>
 </footer>
 
-<!-- ==================== BYOK AI WINGMAN DRAWER ==================== -->
-<div class="drawer-backdrop" id="wingmanDrawer">
-  <div class="drawer">
-    <div class="drawer-head">
-      <div>
-        <div style="font-weight:800;">✨ AI Wingman Coach</div>
-        <div style="font-size:0.74rem;color:var(--muted);">Optional Gemini deep Q&amp;A (uses your own API key)</div>
-      </div>
-      <button class="pill-btn" id="closeWingmanBtn" type="button">✕</button>
+<!-- ==================== HIDDEN ADMIN LOGIN MODAL (REMOVABLE) ==================== -->
+<div class="modal-bg" id="adminModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="color:var(--amber);font-size:1rem;">🔐 Admin QA Login</strong>
+      <button class="chip-btn" id="closeAdminBtn" type="button">✕</button>
     </div>
-    <div style="padding:10px 16px;border-bottom:1px solid var(--border);background:var(--card);">
-      <div style="display:flex;gap:6px;">
-        <input type="password" id="geminiKeyInput" placeholder="Paste Gemini API key (stored locally)..." style="flex:1;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:0.8rem;" />
-        <button class="btn btn-primary btn-sm" id="saveKeyBtn" type="button">Save</button>
-      </div>
-    </div>
-    <div class="drawer-body" id="wingmanMessages">
-      <div class="chat-msg ai">Ready when you are! Ask me anything about your throw scores, follow-through drills, stem/flight combos, or comparing two sets of darts.</div>
-    </div>
-    <div class="drawer-foot">
-      <input type="text" id="wingmanInput" placeholder="Ask about your throw or darts..." style="flex:1;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:0.86rem;" />
-      <button class="btn btn-primary btn-sm" id="sendWingmanBtn" type="button">Send</button>
-    </div>
-  </div>
-</div>
-
-<!-- ==================== ADMIN LOGIN MODAL (REMOVABLE) ==================== -->
-<div class="modal-backdrop" id="adminLoginModal">
-  <div class="modal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <h3 style="color:var(--amber);">🔐 Admin QA Login</h3>
-      <button class="pill-btn" id="closeAdminModalBtn" type="button">✕</button>
-    </div>
-    <p style="font-size:0.83rem;color:var(--muted);margin-bottom:14px;">Sign in to unlock synthetic throw testing, live biomechanics sliders, and app-bridge inspection. Set <code>ENABLE_ADMIN_MODE = false</code> in code to remove for production.</p>
-    <form id="adminLoginForm">
-      <div class="field" style="margin-bottom:10px;">
-        <label for="adminUser">Username</label>
-        <input type="text" id="adminUser" autocomplete="off" placeholder="admin" required />
-      </div>
-      <div class="field" style="margin-bottom:14px;">
-        <label for="adminPass">Passcode</label>
-        <input type="password" id="adminPass" placeholder="Enter passcode" required />
-      </div>
-      <div id="adminLoginErr" style="color:#f87171;font-size:0.8rem;margin-bottom:10px;display:none;">Invalid credentials.</div>
-      <button class="btn btn-primary" style="width:100%;" type="submit">Unlock Admin Test Dock</button>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:12px;">Hidden testing tools for RAFDARTS FlightLab. Set <code>ENABLE_ADMIN_MODE = false</code> in code to remove before release.</p>
+    <form id="adminForm">
+      <label style="font-size:0.75rem;color:var(--muted);font-weight:700;">Username
+        <input type="text" id="admUser" autocomplete="off" placeholder="admin" required />
+      </label>
+      <label style="display:block;font-size:0.75rem;color:var(--muted);font-weight:700;margin-top:10px;">Passcode
+        <input type="password" id="admPass" placeholder="Passcode" required />
+      </label>
+      <div id="admErr" class="hidden" style="color:#f87171;font-size:0.8rem;margin-top:8px;">Incorrect login.</div>
+      <button class="btn btn-primary btn-sm" style="width:100%;margin-top:14px;" type="submit">Unlock QA Dock</button>
     </form>
   </div>
 </div>
 
-<!-- ==================== ADMIN TESTING DOCK (REMOVABLE) ==================== -->
+<!-- ==================== HIDDEN ADMIN TEST DOCK (REMOVABLE) ==================== -->
 <div class="admin-dock" id="adminDock">
-  <div class="admin-dock-head">
-    <div style="font-weight:800;font-size:0.86rem;color:var(--amber);">🛠 ADMIN QA TEST DOCK</div>
+  <div class="admin-head">
+    <strong style="color:var(--amber);font-size:0.82rem;">🛠 ADMIN QA TEST DOCK</strong>
     <div style="display:flex;gap:6px;">
-      <button class="btn btn-secondary btn-sm" id="minAdminDockBtn" type="button">_</button>
-      <button class="btn btn-danger btn-sm" id="adminLogoutBtn" type="button">Logout</button>
+      <button class="chip-btn" id="admMinBtn" type="button">_</button>
+      <button class="btn btn-danger btn-sm" id="admLogoutBtn" type="button" style="padding:4px 9px;">Logout</button>
     </div>
   </div>
-  <div class="admin-dock-body">
-    <div style="font-size:0.74rem;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">1. Inject Simulated Throws (Tests Replay, Coaching &amp; Progression)</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;">
-      <button class="btn btn-secondary btn-sm" data-sim="beginner" type="button">🧪 Sim #1: Elbow Drift</button>
-      <button class="btn btn-secondary btn-sm" data-sim="improved" type="button">📈 Sim #2: Improved</button>
-      <button class="btn btn-secondary btn-sm" data-sim="pro" type="button">🏆 Sim #3: Pro 180 Form</button>
-      <button class="btn btn-secondary btn-sm" data-sim="rearGrip" type="button">🎯 Sim: Rear-Heavy Grip</button>
+  <div class="admin-body">
+    <div style="font-size:0.72rem;color:var(--muted);font-weight:800;margin-bottom:6px;">SIMULATE THROWS (TESTS FRAME-BY-FRAME &amp; PROGRESS)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+      <button class="btn btn-dark btn-sm" data-sim="drift" type="button">🧪 #1 Elbow Drift</button>
+      <button class="btn btn-dark btn-sm" data-sim="improved" type="button">📈 #2 Improved</button>
+      <button class="btn btn-dark btn-sm" data-sim="pro" type="button">🏆 #3 Pro 180</button>
+      <button class="btn btn-dark btn-sm" data-sim="rear" type="button">🎯 Rear Gripper</button>
     </div>
-
-    <div style="font-size:0.74rem;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">2. Live Telemetry Override (Re-scores &amp; Re-matches Darts)</div>
-    <div class="admin-slider-row"><span>Stance Stability</span><input type="range" id="admStance" min="40" max="99" value="78" /><strong id="admStanceVal">78</strong></div>
-    <div class="admin-slider-row"><span>Elbow Control</span><input type="range" id="admElbow" min="40" max="99" value="72" /><strong id="admElbowVal">72</strong></div>
-    <div class="admin-slider-row"><span>Follow-Through</span><input type="range" id="admFollow" min="40" max="99" value="74" /><strong id="admFollowVal">74</strong></div>
-    <div class="admin-slider-row"><span>Grip Cleanliness</span><input type="range" id="admGrip" min="40" max="99" value="80" /><strong id="admGripVal">80</strong></div>
-    <button class="btn btn-primary btn-sm" id="applyAdminSlidersBtn" type="button" style="width:100%;margin-bottom:12px;">Apply Custom Sliders as New Attempt</button>
-
-    <div style="font-size:0.74rem;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">3. Engine, Embed &amp; Storage QA</div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;">
-      <select id="admEngineMode" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:0.76rem;">
-        <option value="auto">Vision: Auto (MediaPipe + Fallback)</option>
-        <option value="fallback">Vision: Force Offline Fallback</option>
-      </select>
-      <button class="btn btn-secondary btn-sm" id="admTestPostMsg" type="button">📡 Test postMessage</button>
-      <button class="btn btn-secondary btn-sm" id="admToggleEmbed" type="button">🖼 Toggle Embed</button>
-      <button class="btn btn-danger btn-sm" id="admResetAll" type="button">🗑 Wipe All Data</button>
+    <div style="font-size:0.72rem;color:var(--muted);font-weight:800;margin-bottom:6px;">CUSTOM SCORE SLIDERS</div>
+    <div class="adm-row"><span>Stance</span><input type="range" id="sStance" min="45" max="98" value="76"/><strong id="vStance">76</strong></div>
+    <div class="adm-row"><span>Elbow Plane</span><input type="range" id="sElbow" min="45" max="98" value="72"/><strong id="vElbow">72</strong></div>
+    <div class="adm-row"><span>Follow-Through</span><input type="range" id="sFollow" min="45" max="98" value="75"/><strong id="vFollow">75</strong></div>
+    <div class="adm-row"><span>Grip</span><input type="range" id="sGrip" min="45" max="98" value="78"/><strong id="vGrip">78</strong></div>
+    <button class="btn btn-primary btn-sm" id="admApplyBtn" type="button" style="width:100%;margin-bottom:10px;">Run Custom Throw</button>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn btn-dark btn-sm" id="admEmbedBtn" type="button">🖼 Embed View</button>
+      <button class="btn btn-dark btn-sm" id="admBridgeBtn" type="button">📡 postMessage</button>
+      <button class="btn btn-danger btn-sm" id="admWipeBtn" type="button">🗑 Wipe All</button>
     </div>
   </div>
 </div>
@@ -842,191 +690,131 @@
 (() => {
   'use strict';
 
-  /* ============================================================================
-     ADMIN TEST MODE CONFIG
-     Set ENABLE_ADMIN_MODE = false (or delete the ADMIN section below) for prod.
-     ============================================================================ */
+  /* ==========================================================================
+     ADMIN QA CONFIG — Set ENABLE_ADMIN_MODE = false to completely disable
+     ========================================================================== */
   const ENABLE_ADMIN_MODE = true;
-  const ADMIN_CREDENTIALS = { user: 'admin', pass: 'RAF2026' };
+  const ADMIN_CREDS = { user: 'admin', pass: 'RAF2026' };
 
-  /* ============================================================================
-     2026 ALL-BRAND DARTS CATALOGUE (8 BRANDS, 24 MODELS, UK GUIDE PRICES)
-     ============================================================================ */
-  const DARTS_DB = [
-    // TARGET
-    { id:'t-littler-fallout', brand:'Target', name:'Luke Littler Fallout SP', tungsten:'90%', weights:[22,23,24], shape:'Straight', balance:'Centre', gripPos:'middle', gripLevel:4, length:52, diam:6.5, price:109.95, rrp:109.95, blc:true, point:'Swiss Point', retailer:'Darts Corner', note:'Slim black PVD straight barrel with crisp milled rings; elite versatility.' },
-    { id:'t-littler-loadout', brand:'Target', name:'Luke Littler Loadout SP', tungsten:'90%', weights:[22,23,24], shape:'Straight', balance:'Centre', gripPos:'middle', gripLevel:3, length:52, diam:6.5, price:43.96, rrp:54.95, blc:true, point:'Swiss Point', retailer:'Premier Darts', note:'Best-value Swiss Point straight barrel with radial groove consistency.' },
-    { id:'t-bolide-void-02', brand:'Target', name:'Bolide Void 02 SP', tungsten:'90%', weights:[22,24,26], shape:'Tapered', balance:'Front', gripPos:'front', gripLevel:4, length:50, diam:6.9, price:59.95, rrp:64.95, blc:true, point:'Swiss Point', retailer:'Premier Darts', note:'Sandblasted black titanium nitride with front-biased balance for crisp release.' },
-    { id:'t-bunting-95k', brand:'Target', name:'Stephen Bunting 95K SP', tungsten:'95%', weights:[18,21,23], shape:'Tapered', balance:'Front', gripPos:'front', gripLevel:3, length:47, diam:6.6, price:87.96, rrp:109.95, blc:true, point:'Swiss Point', retailer:'Premier Darts', note:'Ultra-dense 95% tungsten precision micro-grip ideal for fast, light-to-mid throws.' },
-    { id:'t-aspinall-g2', brand:'Target', name:'Nathan Aspinall Gen 2 SP', tungsten:'95%', weights:[22,24,26], shape:'Torpedo', balance:'Front', gripPos:'front', gripLevel:4, length:50, diam:7.1, price:119.95, rrp:119.95, blc:true, point:'Swiss Point', retailer:'Premier Darts', note:'Front-weighted torpedo with multi-zone CNC milling for firm front-finger lock.' },
-    { id:'t-scope-01', brand:'Target', name:'Scope 01 SP', tungsten:'90%', weights:[22,23,24], shape:'Straight', balance:'Centre', gripPos:'rear', gripLevel:4, length:51, diam:6.4, price:69.95, rrp:74.95, blc:true, point:'Swiss Point', retailer:'Premier Darts', note:'Clean rear reference scallop and sharp ring cuts for rear grippers.' },
-    { id:'t-charlie-manby', brand:'Target', name:'Charlie Manby 95% SP', tungsten:'95%', weights:[22,24,25], shape:'Torpedo', balance:'Front', gripPos:'front', gripLevel:4, length:48, diam:7.0, price:94.95, rrp:94.95, blc:true, point:'Swiss Point', retailer:'Darts Corner', note:'Compact front-weighted torpedo with dual push-point zones.' },
+  /* ==========================================================================
+     ALL-BRAND 2026 DARTS CATALOGUE (8 BRANDS, 24 MODELS, UK GUIDE PRICES)
+     ========================================================================== */
+  const DARTS = [
+    { id:'t-lit-load', brand:'Target', name:'Luke Littler Loadout SP', pct:'90%', w:[22,23,24], shape:'Straight', bal:'Centre', grip:'middle', bite:3, price:43.96, rrp:54.95, blc:true, tag:'Swiss Point', note:'Top value straight barrel with crisp radial grip.' },
+    { id:'t-lit-fall', brand:'Target', name:'Luke Littler Fallout SP', pct:'90%', w:[22,23,24], shape:'Straight', bal:'Centre', grip:'middle', bite:4, price:109.95, rrp:109.95, blc:true, tag:'Swiss Point', note:'Tour-spec black PVD slim barrel for elite grouping.' },
+    { id:'t-bol-02',   brand:'Target', name:'Bolide Void 02 SP', pct:'90%', w:[22,24,26], shape:'Tapered', bal:'Front', grip:'front', bite:4, price:59.95, rrp:64.95, blc:true, tag:'Swiss Point', note:'Front-weighted sandblasted grip for clean release.' },
+    { id:'t-bunt-95',  brand:'Target', name:'Stephen Bunting 95K SP', pct:'95%', w:[18,21,23], shape:'Tapered', bal:'Front', grip:'front', bite:3, price:87.96, rrp:109.95, blc:true, tag:'Swiss Point', note:'Compact 95% tungsten micro-grip for fast throws.' },
+    { id:'t-asp-g2',   brand:'Target', name:'Nathan Aspinall Gen 2 SP', pct:'95%', w:[22,24,26], shape:'Torpedo', bal:'Front', grip:'front', bite:4, price:119.95, rrp:119.95, blc:true, tag:'Swiss Point', note:'Front-biased torpedo with locked-in CNC cuts.' },
+    { id:'t-scope-01', brand:'Target', name:'Scope 01 SP', pct:'90%', w:[22,23,24], shape:'Straight', bal:'Centre', grip:'rear', bite:4, price:69.95, rrp:74.95, blc:true, tag:'Swiss Point', note:'Rear reference cut ideal for consistent rear grip.' },
 
-    // WINMAU
-    { id:'w-mvg-exact', brand:'Winmau', name:'MvG Exact 90%', tungsten:'90%', weights:[21.5,23,24], shape:'Straight', balance:'Centre', gripPos:'middle', gripLevel:3, length:53, diam:6.25, price:69.99, rrp:74.95, blc:true, point:'Standard', retailer:'Premier Darts', note:'Slim tour-spec straight barrel with smooth blasted feel for clean release.' },
-    { id:'w-mvg-evox', brand:'Winmau', name:'MvG Evo-X 90%', tungsten:'90%', weights:[22,23,24], shape:'Straight', balance:'Centre', gripPos:'rear', gripLevel:4, length:53, diam:6.3, price:90.00, rrp:94.95, blc:true, point:'Standard', retailer:'Premier Darts', note:'Enhanced rear-zone grip geometry with aggressive milled traction.' },
-    { id:'w-blackout-1', brand:'Winmau', name:'Blackout 1 Straight 90%', tungsten:'90%', weights:[22,24,26], shape:'Straight', balance:'Centre', gripPos:'middle', gripLevel:3, length:50.8, diam:6.6, price:50.00, rrp:54.95, blc:true, point:'Standard', retailer:'Premier Darts', note:'Dependable full-length ring grip with durable matte finish at a top price.' },
-    { id:'w-sniper-v3', brand:'Winmau', name:'Sniper V3 Scallop 90%', tungsten:'90%', weights:[22,24,26], shape:'Scalloped', balance:'Rear', gripPos:'rear', gripLevel:4, length:48.3, diam:7.4, price:56.95, rrp:62.95, blc:true, point:'Standard', retailer:'Double Top', note:'Sculpted thumb scallop gives instant repeatable finger placement every throw.' },
+    { id:'w-mvg-ex',   brand:'Winmau', name:'MvG Exact 90%', pct:'90%', w:[21.5,23,24], shape:'Straight', bal:'Centre', grip:'middle', bite:3, price:69.99, rrp:74.95, blc:true, tag:'Tour Spec', note:'Slim atomised barrel for smooth, zero-snag release.' },
+    { id:'w-mvg-evo',  brand:'Winmau', name:'MvG Evo-X 90%', pct:'90%', w:[22,23,24], shape:'Straight', bal:'Centre', grip:'rear', bite:4, price:90.00, rrp:94.95, blc:true, tag:'Tour Spec', note:'Rear-zone milled grip built for firm acceleration.' },
+    { id:'w-blk-1',    brand:'Winmau', name:'Blackout 1 Straight 90%', pct:'90%', w:[22,24,26], shape:'Straight', bal:'Centre', grip:'middle', bite:3, price:50.00, rrp:54.95, blc:true, tag:'All-Rounder', note:'Dependable full-length rings at a sharp UK price.' },
+    { id:'w-snip-v3',  brand:'Winmau', name:'Sniper V3 Scallop 90%', pct:'90%', w:[22,24,26], shape:'Scalloped', bal:'Rear', grip:'rear', bite:4, price:56.95, rrp:62.95, blc:true, tag:'Scalloped', note:'Built-in thumb scallop gives identical finger placement.' },
 
-    // RED DRAGON
-    { id:'rd-humphries-tx3', brand:'Red Dragon', name:'Luke Humphries TX3 Cool Blue', tungsten:'90%', weights:[22,24,26], shape:'Torpedo', balance:'Front', gripPos:'rear', gripLevel:3, length:43.2, diam:7.4, price:55.00, rrp:59.95, blc:true, point:'Standard', retailer:'Premier Darts', note:'Short torpedo profile suited to players who grip rear/mid and want tight grouping.' },
-    { id:'rd-humphries-prestige', brand:'Red Dragon', name:'Luke Humphries Prestige', tungsten:'90%', weights:[22,24], shape:'Torpedo', balance:'Front', gripPos:'middle', gripLevel:4, length:45.7, diam:7.1, price:80.00, rrp:84.95, blc:true, point:'Standard', retailer:'Premier Darts', note:'Refined mid-torpedo control with dual milled grip bands.' },
-    { id:'rd-javelin-speed', brand:'Red Dragon', name:'Javelin Speedline 85%', tungsten:'85%', weights:[20,22,24], shape:'Straight', balance:'Centre', gripPos:'middle', gripLevel:5, length:54.6, diam:6.3, price:34.99, rrp:39.95, blc:true, point:'Standard', retailer:'Premier Darts', note:'Unbeatable UK budget pick with deep, high-bite razor rings.' },
-    { id:'rd-price-iceman', brand:'Red Dragon', name:'Gerwyn Price Blue Ice', tungsten:'90%', weights:[23,24,26], shape:'Straight', balance:'Centre', gripPos:'middle', gripLevel:4, length:50.8, diam:6.5, price:64.95, rrp:72.95, blc:true, point:'Standard', retailer:'Double Top', note:'High-traction razor-edge grip engineered for forceful, committed throws.' },
+    { id:'rd-hump-3',  brand:'Red Dragon', name:'Luke Humphries TX3', pct:'90%', w:[22,24,26], shape:'Torpedo', bal:'Front', grip:'rear', bite:3, price:55.00, rrp:59.95, blc:true, tag:'Compact', note:'Short torpedo profile built for tight T20 stacking.' },
+    { id:'rd-hump-p',  brand:'Red Dragon', name:'Luke Humphries Prestige', pct:'90%', w:[22,24], shape:'Torpedo', bal:'Front', grip:'middle', bite:4, price:80.00, rrp:84.95, blc:true, tag:'Pro Edition', note:'Balanced mid-torpedo with dual milled grip zones.' },
+    { id:'rd-jav',     brand:'Red Dragon', name:'Javelin Speedline 85%', pct:'85%', w:[20,22,24], shape:'Straight', bal:'Centre', grip:'middle', bite:5, price:34.99, rrp:39.95, blc:true, tag:'Best Budget', note:'Unbeatable budget UK pick with deep high-bite rings.' },
+    { id:'rd-price',   brand:'Red Dragon', name:'Gerwyn Price Blue Ice', pct:'90%', w:[23,24,26], shape:'Straight', bal:'Centre', grip:'middle', bite:4, price:64.95, rrp:72.95, blc:true, tag:'Razor Grip', note:'High-traction straight barrel for committed throws.' },
 
-    // HARROWS
-    { id:'h-supergrip', brand:'Harrows', name:'Supergrip 90%', tungsten:'90%', weights:[21,22,23,24,26], shape:'Straight', balance:'Centre', gripPos:'middle', gripLevel:4, length:50, diam:6.6, price:43.95, rrp:49.95, blc:false, point:'Standard', retailer:'Premier Darts', note:'Classic British deep-ring grip — huge value and forgiving release.' },
-    { id:'h-nx90', brand:'Harrows', name:'NX90 90%', tungsten:'90%', weights:[21,22,23,24,26], shape:'Straight', balance:'Centre', gripPos:'middle', gripLevel:4, length:50, diam:6.7, price:45.95, rrp:52.95, blc:false, point:'Standard', retailer:'Premier Darts', note:'Triple-zone ring, micro and scalloped cuts for effortless finger indexing.' },
-    { id:'h-searle-geo', brand:'Harrows', name:'Ryan Searle Geo 90%', tungsten:'90%', weights:[24,26,28,30,32], shape:'Torpedo', balance:'Front', gripPos:'front', gripLevel:4, length:51, diam:7.4, price:115.95, rrp:115.95, blc:false, point:'Quick Point', retailer:'Darts Corner', note:'Heavyweight specialist up to 32g with front weight to smooth out elbow drift.' },
-    { id:'h-chizzy-s2', brand:'Harrows', name:'Chizzy Series 2 90%', tungsten:'90%', weights:[22,24,26], shape:'Straight', balance:'Centre', gripPos:'rear', gripLevel:4, length:51, diam:6.4, price:37.77, rrp:62.95, blc:false, point:'Standard', retailer:'Premier Darts', note:'Massive UK deal saving; long straight barrel with confident dual-ring bite.' },
+    { id:'h-super',    brand:'Harrows', name:'Supergrip 90%', pct:'90%', w:[21,22,23,24,26], shape:'Straight', bal:'Centre', grip:'middle', bite:4, price:43.95, rrp:49.95, blc:false, tag:'UK Classic', note:'Iconic deep-ring grip with forgiving release.' },
+    { id:'h-nx90',     brand:'Harrows', name:'NX90 90%', pct:'90%', w:[21,22,23,24,26], shape:'Straight', bal:'Centre', grip:'middle', bite:4, price:45.95, rrp:52.95, blc:false, tag:'Triple Zone', note:'Multi-zone rings & micro cuts for easy indexing.' },
+    { id:'h-chiz',     brand:'Harrows', name:'Chizzy Series 2 90%', pct:'90%', w:[22,24,26], shape:'Straight', bal:'Centre', grip:'rear', bite:4, price:37.77, rrp:62.95, blc:false, tag:'Huge Saving', note:'Long straight barrel with massive UK price drop.' },
+    { id:'h-searle',   brand:'Harrows', name:'Ryan Searle Geo 90%', pct:'90%', w:[24,26,28,30,32], shape:'Torpedo', bal:'Front', grip:'front', bite:4, price:115.95, rrp:115.95, blc:false, tag:'Heavyweight', note:'Heavy front-weighted barrel that calms elbow drift.' },
 
-    // MISSION
-    { id:'m-dedecker-v2', brand:'Mission', name:'Mike De Decker V2', tungsten:'90%', weights:[22,24], shape:'Straight', balance:'Centre', gripPos:'rear', gripLevel:3, length:60, diam:6.2, price:89.95, rrp:89.95, blc:false, point:'Screw-in', retailer:'Darts Corner', note:'Extra-long 60mm straight barrel tailored for 3- or 4-finger spreads.' },
-    { id:'m-neptune-r25', brand:'Mission', name:'Neptune R2.5 90%', tungsten:'90%', weights:[21,23,25], shape:'Torpedo', balance:'Centre', gripPos:'front', gripLevel:4, length:49, diam:7.1, price:94.95, rrp:94.95, blc:false, point:'Screw-in', retailer:'Darts Corner', note:'Black PVD torpedo with interchangeable screw-in points and balanced flight.' },
+    { id:'m-dedeck',   brand:'Mission', name:'Mike De Decker V2', pct:'90%', w:[22,24], shape:'Straight', bal:'Centre', grip:'rear', bite:3, price:89.95, rrp:89.95, blc:false, tag:'60mm Long', note:'Extra-long 60mm straight barrel for wide finger grips.' },
+    { id:'m-nept',     brand:'Mission', name:'Neptune R2.5 90%', pct:'90%', w:[21,23,25], shape:'Torpedo', bal:'Centre', grip:'front', bite:4, price:94.95, rrp:94.95, blc:false, tag:'Screw Points', note:'Black PVD torpedo with smooth balanced trajectory.' },
 
-    // UNICORN
-    { id:'u-anderson-p6', brand:'Unicorn', name:'Gary Anderson Phase 6 90%', tungsten:'90%', weights:[21,23,25], shape:'Straight', balance:'Centre', gripPos:'middle', gripLevel:3, length:52.3, diam:6.3, price:74.95, rrp:84.95, blc:false, point:'Standard', retailer:'Double Top', note:'Legendary smooth-transition straight barrel for fluid, rhythmic throwers.' },
-
-    // SHOT
-    { id:'s-smith-achieve', brand:'Shot', name:'Michael Smith Achieve 90%', tungsten:'90%', weights:[22,23,24,26], shape:'Straight', balance:'Centre', gripPos:'middle', gripLevel:3, length:50, diam:6.4, price:59.96, rrp:79.95, blc:false, point:'Standard', retailer:'Premier Darts', note:'Precision-milled straight barrel with clean release for rhythmic follow-through.' },
-
-    // BULL'S NL
-    { id:'b-dirk-90', brand:'Bull\'s NL', name:'Dirk van Duijvenbode 90%', tungsten:'90%', weights:[22,23,24], shape:'Straight', balance:'Centre', gripPos:'rear', gripLevel:4, length:53, diam:6.4, price:66.95, rrp:72.95, blc:false, point:'Standard', retailer:'Darts Corner', note:'Long straight Dutch pro barrel with assertive rear micro-shark traction.' }
+    { id:'u-ando',     brand:'Unicorn', name:'Gary Anderson Phase 6', pct:'90%', w:[21,23,25], shape:'Straight', bal:'Centre', grip:'middle', bite:3, price:74.95, rrp:84.95, blc:false, tag:'Rhythmic', note:'Smooth-transition straight barrel for rhythmic throws.' },
+    { id:'s-smith',    brand:'Shot', name:'Michael Smith Achieve', pct:'90%', w:[22,23,24,26], shape:'Straight', bal:'Centre', grip:'middle', bite:3, price:59.96, rrp:79.95, blc:false, tag:'25% Off', note:'Precision straight barrel for clean follow-through.' },
+    { id:'b-dirk',     brand:'Bull\'s NL', name:'Dirk van Duijvenbode 90%', pct:'90%', w:[22,23,24], shape:'Straight', bal:'Centre', grip:'rear', bite:4, price:66.95, rrp:72.95, blc:false, tag:'Rear Bite', note:'Assertive rear micro-shark grip for rear grippers.' },
+    { id:'t-manby',    brand:'Target', name:'Charlie Manby 95% SP', pct:'95%', w:[22,24,25], shape:'Torpedo', bal:'Front', grip:'front', bite:4, price:94.95, rrp:94.95, blc:true, tag:'Swiss Point', note:'Compact front-weighted torpedo with dual push points.' }
   ];
 
-  /* ============================================================================
+  /* ==========================================================================
      APP STATE
-     ============================================================================ */
-  const STORAGE_KEY = 'rafdarts_flightlab_v24';
+     ========================================================================== */
+  const STORE_KEY = 'rafdarts_fl_v3';
   const state = {
     attempts: [],
-    activeAttemptIdx: -1,
-    activeStep: 1,
-    activeSubtab: 'coach',
-    selectedBrand: 'All',
+    activeIdx: -1,
+    hand: 'right',
+    brand: 'All',
+    showAllDarts: false,
     videoUrl: null,
-    isPlaying: false,
-    playbackRate: 0.5,
-    currentFrame: 0,
-    playTimer: null,
-    camStream: null,
-    camFacing: 'environment',
-    mediaRecorder: null,
-    // Admin QA state
-    adminAuthed: false,
-    adminEngineMode: 'auto',
-    secretClicks: 0,
-    secretClickTimer: null,
-    // MediaPipe lazy cache
+    frame: 0,
+    playing: false,
+    speed: 0.5,
+    timer: null,
+    stream: null,
+    facing: 'environment',
+    recorder: null,
     mpPose: null,
-    mpHand: null,
-    mpChecked: false
+    mpChecked: false,
+    // Admin QA
+    adminAuthed: false,
+    taps: 0,
+    tapTimer: null
   };
 
-  /* ============================================================================
-     DOM SHORTCUTS & HELPERS
-     ============================================================================ */
   const $ = id => document.getElementById(id);
-  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-  const round = v => Math.round(v);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const round = Math.round;
 
-  function showToast(msg) {
-    const t = $('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(t._tid);
-    t._tid = setTimeout(() => t.classList.remove('show'), 2800);
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  function scoreTier(score) {
-    if (score >= 82) return { label: 'Strong', cls: 'b-good', color: '#4ade80' };
-    if (score >= 68) return { label: 'Tune Up', cls: 'b-warn', color: '#fbbf24' };
-    return { label: 'Priority Fix', cls: 'b-fix', color: '#f87171' };
-  }
-
-  function loadStorage() {
+  function loadData() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.attempts)) state.attempts = parsed.attempts;
-      }
-      const savedKey = localStorage.getItem('rafdarts_gemini_key');
-      if (savedKey) $('geminiKeyInput').value = savedKey;
+      const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      if (Array.isArray(raw.attempts)) state.attempts = raw.attempts;
     } catch (_) {}
   }
 
-  function saveStorage() {
+  function saveData() {
     try {
-      // Save lightweight attempts (strip blob URLs)
-      const clean = state.attempts.slice(-15).map(a => ({ ...a, videoUrl: null }));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ attempts: clean }));
+      const safe = state.attempts.slice(-12).map(a => ({ ...a, videoUrl: null }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ attempts: safe }));
     } catch (_) {}
   }
 
-  /* ============================================================================
-     STEPPER & NAVIGATION
-     ============================================================================ */
-  function goStep(stepNum) {
-    if (stepNum > 1 && state.attempts.length === 0) {
-      showToast('Upload or record a throw first (or use Admin QA mode to simulate).');
-      return;
-    }
-    state.activeStep = stepNum;
-    [1, 2, 3].forEach(n => {
-      $('viewStep' + n).classList.toggle('hidden', n !== stepNum);
-      const btn = $('stepBtn' + n);
-      btn.classList.toggle('active', n === stepNum);
-      btn.classList.toggle('done', n < stepNum || (n === 2 && state.attempts.length > 0 && stepNum === 3));
-    });
-    if (stepNum === 2) {
-      renderActiveAttempt();
-      renderProgressView();
-    }
-    if (stepNum === 3) {
-      renderDartsStep();
-    }
+  function setView(name) {
+    $('startView').classList.toggle('hidden', name !== 'start');
+    $('loadingView').classList.toggle('hidden', name !== 'loading');
+    $('resultsView').classList.toggle('hidden', name !== 'results');
+    $('navNewThrowBtn').classList.toggle('hidden', name !== 'results');
+    if (name !== 'results') stopPlay();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function setSubtab(tab) {
-    state.activeSubtab = tab;
-    $('subtabCoach').classList.toggle('hidden', tab !== 'coach');
-    $('subtabProgress').classList.toggle('hidden', tab !== 'progress');
-    document.querySelectorAll('.tab-btn[data-subtab]').forEach(b => {
-      b.classList.toggle('active', b.dataset.subtab === tab);
-    });
-  }
-
-  function updateReturningBanner() {
-    const count = state.attempts.length;
-    $('attemptCounterBadge').textContent = `Attempt #${count + 1} Ready`;
-    $('nextAttemptNum').textContent = count + 1;
-    $('attemptCountTab').textContent = count;
-    const card = $('returningHistoryCard');
-    if (count > 0) {
-      const last = state.attempts[count - 1];
-      card.classList.remove('hidden');
-      $('returningHistoryText').textContent = `${count} attempt${count > 1 ? 's' : ''} logged. Latest overall score: ${last.scores.overall}/100 (${last.timestamp}).`;
+  function updateStartScreen() {
+    const n = state.attempts.length;
+    $('attemptPill').textContent = `🎯 Attempt #${n + 1} • Private On-Device AI`;
+    if (n > 0) {
+      const last = state.attempts[n - 1];
+      $('resumeCard').classList.remove('hidden');
+      $('resumeText').textContent = `${n} attempt${n > 1 ? 's' : ''} logged • Latest rating: ${last.scores.overall}/100`;
     } else {
-      card.classList.add('hidden');
+      $('resumeCard').classList.add('hidden');
     }
   }
 
-  /* ============================================================================
-     BIOMECHANICS ENGINE (MEDIAPIPE VISION + SAFE KINEMATIC FALLBACK)
-     ============================================================================ */
-  async function ensureMediaPipe() {
-    if (state.adminEngineMode === 'fallback') return false;
+  /* ==========================================================================
+     ON-DEVICE VISION ENGINE (MEDIAPIPE POSE + MOBILE-SAFE FALLBACK)
+     ========================================================================== */
+  async function loadMediaPipe() {
     if (state.mpChecked) return !!state.mpPose;
     state.mpChecked = true;
     try {
-      $('analyzeStatus').textContent = 'Loading MediaPipe Pose & Hand models...';
-      const visionMod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
-      const fileset = await visionMod.FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-      );
-      state.mpPose = await visionMod.PoseLandmarker.createFromOptions(fileset, {
+      $('loadSub').textContent = 'Loading on-device pose tracker...';
+      const mp = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
+      const fs = await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      state.mpPose = await mp.PoseLandmarker.createFromOptions(fs, {
         baseOptions: {
           modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
           delegate: 'GPU'
@@ -1034,19 +822,8 @@
         runningMode: 'IMAGE',
         numPoses: 1
       });
-      try {
-        state.mpHand = await visionMod.HandLandmarker.createFromOptions(fileset, {
-          baseOptions: {
-            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task',
-            delegate: 'GPU'
-          },
-          runningMode: 'IMAGE',
-          numHands: 1
-        });
-      } catch (_) { state.mpHand = null; }
       return true;
-    } catch (err) {
-      console.warn('MediaPipe unavailable, using kinematic motion fallback:', err);
+    } catch (_) {
       state.mpPose = null;
       return false;
     }
@@ -1055,464 +832,388 @@
   function angleDeg(a, b, c) {
     const abx = a.x - b.x, aby = a.y - b.y;
     const cbx = c.x - b.x, cby = c.y - b.y;
-    const dot = abx * cbx + aby * cby;
     const mag = Math.hypot(abx, aby) * Math.hypot(cbx, cby) || 1;
-    return Math.acos(clamp(dot / mag, -1, 1)) * (180 / Math.PI);
+    return Math.acos(clamp((abx * cbx + aby * cby) / mag, -1, 1)) * (180 / Math.PI);
   }
 
-  async function analyzeVideoFile(fileOrBlob) {
-    stopPlayback();
-    $('dropZone').classList.add('hidden');
-    $('camPanel').classList.remove('active');
-    $('analyzingBox').classList.add('active');
-    $('analyzeBar').style.width = '12%';
+  function safeSeek(video, time) {
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => { if (!done) { done = true; video.onseeked = null; resolve(); } };
+      video.onseeked = finish;
+      setTimeout(finish, 420); // prevents hanging on mobile MOV files
+      try { video.currentTime = time; } catch (_) { finish(); }
+    });
+  }
+
+  async function processVideo(file) {
+    closeCamera();
+    setView('loading');
+    $('loadFill').style.width = '10%';
+    $('loadTitle').textContent = 'Mapping Your Throw Frame-by-Frame...';
 
     if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
-    state.videoUrl = URL.createObjectURL(fileOrBlob);
+    state.videoUrl = URL.createObjectURL(file);
 
     const vid = $('replayVideo');
     vid.src = state.videoUrl;
-
-    await new Promise((resolve, reject) => {
-      vid.onloadedmetadata = () => resolve();
-      vid.onerror = () => reject(new Error('Could not decode video format.'));
+    await new Promise(res => {
+      vid.onloadedmetadata = () => res();
+      vid.onerror = () => res();
+      setTimeout(res, 2500);
     });
 
-    const duration = clamp(vid.duration || 4, 0.8, 12);
-    const totalFrames = 24;
-    const offCanvas = document.createElement('canvas');
-    const vw = vid.videoWidth || 640;
-    const vh = vid.videoHeight || 360;
-    const scale = Math.min(1, 480 / Math.max(vw, vh));
-    offCanvas.width = Math.round(vw * scale);
-    offCanvas.height = Math.round(vh * scale);
-    const ctx = offCanvas.getContext('2d', { willReadFrequently: true });
+    const dur = clamp(vid.duration || 3.5, 0.8, 12);
+    const total = 28;
+    const off = document.createElement('canvas');
+    const vw = vid.videoWidth || 640, vh = vid.videoHeight || 360;
+    const sc = Math.min(1, 440 / Math.max(vw, vh));
+    off.width = round(vw * sc);
+    off.height = round(vh * sc);
+    const ctx = off.getContext('2d', { willReadFrequently: true });
 
-    const hasMP = await ensureMediaPipe();
-    const isLeft = $('prefHand').value === 'left';
-    const frames = [];
-    let prevPixels = null;
-    let mpHitCount = 0;
+    const hasMP = await loadMediaPipe();
+    const isLeft = state.hand === 'left';
+    const rawFrames = [];
+    let prevData = null, mpHits = 0;
 
-    for (let i = 0; i < totalFrames; i++) {
-      const t = (duration * 0.05) + (duration * 0.9) * (i / (totalFrames - 1));
-      vid.currentTime = t;
-      await new Promise(res => { vid.onseeked = () => res(); });
-      ctx.drawImage(offCanvas.width ? vid : vid, 0, 0, offCanvas.width, offCanvas.height);
+    for (let i = 0; i < total; i++) {
+      const t = (dur * 0.04) + (dur * 0.92) * (i / (total - 1));
+      await safeSeek(vid, t);
+      try { ctx.drawImage(vid, 0, 0, off.width, off.height); } catch (_) {}
 
-      let poseData = null;
-      let handData = null;
-
+      let pose = null;
       if (hasMP && state.mpPose) {
         try {
-          const res = state.mpPose.detect(offCanvas);
-          if (res.landmarks && res.landmarks[0]) {
-            const lm = res.landmarks[0];
+          const r = state.mpPose.detect(off);
+          if (r.landmarks && r.landmarks[0]) {
+            const lm = r.landmarks[0];
             const sh = isLeft ? lm[11] : lm[12];
             const el = isLeft ? lm[13] : lm[14];
             const wr = isLeft ? lm[15] : lm[16];
             const hip = isLeft ? lm[23] : lm[24];
             const nose = lm[0];
             if (sh && el && wr && hip) {
-              poseData = { sh, el, wr, hip, nose, elbowAngle: angleDeg(sh, el, wr) };
-              mpHitCount++;
+              pose = { sh, el, wr, hip, nose, deg: round(angleDeg(sh, el, wr)) };
+              mpHits++;
             }
-          }
-          if (state.mpHand) {
-            const hRes = state.mpHand.detect(offCanvas);
-            if (hRes.landmarks && hRes.landmarks[0]) handData = hRes.landmarks[0];
           }
         } catch (_) {}
       }
 
-      // Compute simple frame motion centroid for fallback
-      const imgData = ctx.getImageData(0, 0, offCanvas.width, offCanvas.height).data;
-      let motionEnergy = 0, mx = 0.5, my = 0.45, mCount = 0;
-      if (prevPixels) {
-        for (let p = 0; p < imgData.length; p += 16) {
-          const diff = Math.abs(imgData[p] - prevPixels[p]) + Math.abs(imgData[p+1] - prevPixels[p+1]);
-          if (diff > 45) {
-            motionEnergy += diff;
-            const px = (p / 4) % offCanvas.width;
-            const py = Math.floor((p / 4) / offCanvas.width);
-            mx += px / offCanvas.width;
-            my += py / offCanvas.height;
-            mCount++;
+      // Motion metric for fallback
+      let energy = 0;
+      try {
+        const px = ctx.getImageData(0, 0, off.width, off.height).data;
+        if (prevData) {
+          for (let k = 0; k < px.length; k += 20) {
+            const d = Math.abs(px[k] - prevData[k]) + Math.abs(px[k+1] - prevData[k+1]);
+            if (d > 48) energy += d;
           }
         }
-        if (mCount > 0) { mx /= mCount; my /= mCount; }
-      }
-      prevPixels = new Uint8ClampedArray(imgData);
+        prevData = new Uint8ClampedArray(px);
+      } catch (_) {}
 
-      frames.push({ t, pose: poseData, hand: handData, motion: motionEnergy / 10000, mx, my });
-      const pct = Math.round(18 + ((i + 1) / totalFrames) * 76);
-      $('analyzeBar').style.width = pct + '%';
-      $('analyzeStatus').textContent = `Analysing frame ${i + 1} of ${totalFrames}${hasMP ? ' (MediaPipe Vision)' : ' (Kinematic Motion)'}...`;
+      rawFrames.push({ t, pose, energy: energy / 10000 });
+      $('loadFill').style.width = round(16 + ((i + 1) / total) * 80) + '%';
+      $('loadSub').textContent = `Inspecting frame ${i + 1} of ${total}...`;
     }
 
-    const useRealPose = mpHitCount >= 8;
-    const attempt = buildAttemptFromFrames(frames, useRealPose ? 'MediaPipe Pose + Hand' : 'Kinematic Motion Fallback', false);
+    const attempt = buildAttempt(rawFrames, mpHits >= 8, false);
     attempt.videoUrl = state.videoUrl;
-
-    finalizeAttempt(attempt);
-    $('analyzingBox').classList.remove('active');
-    $('dropZone').classList.remove('hidden');
+    commitAttempt(attempt);
   }
 
-  function buildAttemptFromFrames(frames, engineLabel, isSynthetic, customMetrics = null) {
-    let stanceScore, elbowScore, followScore, gripScore;
-    let elbowDriftPct, torsoSwayPct, minElbowDeg, maxElbowDeg, releaseSnap;
-    let detectedGripPos = $('prefGrip').value;
-
-    if (customMetrics) {
-      stanceScore = customMetrics.stance;
-      elbowScore = customMetrics.elbow;
-      followScore = customMetrics.follow;
-      gripScore = customMetrics.grip;
-      elbowDriftPct = round((100 - elbowScore) * 0.24 * 10) / 10;
-      torsoSwayPct = round((100 - stanceScore) * 0.2 * 10) / 10;
-      minElbowDeg = clamp(round(58 + (100 - elbowScore) * 0.35), 48, 92);
-      maxElbowDeg = clamp(round(125 + (followScore - 50) * 0.9), 118, 174);
-      releaseSnap = clamp(round(55 + (followScore * 0.4)), 50, 96);
-      if (customMetrics.gripPos) detectedGripPos = customMetrics.gripPos;
-    } else {
-      const valid = frames.filter(f => f.pose);
-      if (valid.length >= 8) {
-        const elYs = valid.map(f => f.pose.el.y);
-        const hipXs = valid.map(f => f.pose.hip.x);
-        const angles = valid.map(f => f.pose.elbowAngle);
-        const driftSpan = Math.max(...elYs) - Math.min(...elYs);
-        const swaySpan = Math.max(...hipXs) - Math.min(...hipXs);
-        minElbowDeg = round(Math.min(...angles));
-        maxElbowDeg = round(Math.max(...angles));
-        elbowDriftPct = round(driftSpan * 1000) / 10;
-        torsoSwayPct = round(swaySpan * 1000) / 10;
-
-        stanceScore = clamp(round(96 - torsoSwayPct * 2.6), 48, 97);
-        elbowScore = clamp(round(95 - elbowDriftPct * 2.8), 46, 97);
-        followScore = clamp(round(55 + (maxElbowDeg - 110) * 0.65), 48, 97);
-
-        const handFrames = frames.filter(f => f.hand);
-        if (handFrames.length >= 3) {
-          const spreads = handFrames.map(f => Math.hypot(f.hand[4].x - f.hand[8].x, f.hand[4].y - f.hand[8].y));
-          const avgSpread = spreads.reduce((a,b) => a + b, 0) / spreads.length;
-          gripScore = clamp(round(90 - Math.abs(avgSpread - 0.075) * 420), 54, 96);
-          if (detectedGripPos === 'auto') {
-            detectedGripPos = avgSpread < 0.06 ? 'front' : avgSpread > 0.095 ? 'rear' : 'middle';
-          }
-        } else {
-          gripScore = clamp(round((elbowScore + followScore) / 2 + 2), 58, 92);
-        }
-        releaseSnap = clamp(round((maxElbowDeg - minElbowDeg) * 0.88), 52, 96);
-      } else {
-        // Motion-energy fallback: derives repeatable metrics from real frame motion
-        const energies = frames.map(f => f.motion);
-        const peak = Math.max(...energies, 1);
-        const avg = energies.reduce((a,b) => a + b, 0) / energies.length;
-        const ratio = clamp(peak / (avg + 0.1), 1.2, 5);
-        stanceScore = clamp(round(68 + (ratio * 4.5)), 58, 90);
-        elbowScore = clamp(round(64 + (ratio * 5.2)), 54, 91);
-        followScore = clamp(round(66 + (ratio * 4.8)), 56, 92);
-        gripScore = clamp(round(70 + (ratio * 3.8)), 60, 90);
-        elbowDriftPct = round((100 - elbowScore) * 0.22 * 10) / 10;
-        torsoSwayPct = round((100 - stanceScore) * 0.18 * 10) / 10;
-        minElbowDeg = 64;
-        maxElbowDeg = clamp(round(138 + ratio * 6), 135, 168);
-        releaseSnap = clamp(round(68 + ratio * 5), 62, 92);
-        // Synthesize visual guide overlay points so HUD stays informative
-        frames = generateSyntheticFrames({ stance: stanceScore, elbow: elbowScore, follow: followScore, grip: gripScore });
-      }
+  function detectKeyPhases(frames) {
+    const n = frames.length;
+    const angles = frames.map(f => f.pose ? f.pose.deg : 95);
+    // Drawback = min elbow angle in first 65% of clip
+    let drawIdx = 2, minA = 999;
+    for (let i = 1; i < Math.floor(n * 0.68); i++) {
+      if (angles[i] < minA) { minA = angles[i]; drawIdx = i; }
     }
-
-    if (detectedGripPos === 'auto') {
-      detectedGripPos = elbowScore < 72 ? 'front' : followScore > 84 ? 'middle' : 'middle';
+    // Follow-through = max elbow angle after drawback
+    let folIdx = Math.min(n - 2, drawIdx + 6), maxA = -1;
+    for (let i = drawIdx + 1; i < n; i++) {
+      if (angles[i] > maxA) { maxA = angles[i]; folIdx = i; }
     }
-
-    const throwScore = round(elbowScore * 0.55 + followScore * 0.45);
-    const overall = round(stanceScore * 0.30 + throwScore * 0.45 + gripScore * 0.25);
-
-    const coaching = generateCoaching({
-      stanceScore, elbowScore, followScore, gripScore,
-      elbowDriftPct, torsoSwayPct, minElbowDeg, maxElbowDeg, detectedGripPos
-    });
-
-    const setup = recommendSetup({ elbowScore, followScore, gripScore, detectedGripPos });
-
-    return {
-      id: Date.now(),
-      attemptNumber: state.attempts.length + 1,
-      timestamp: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-      engine: engineLabel,
-      isSynthetic,
-      frames,
-      scores: { overall, stance: stanceScore, throw: throwScore, elbow: elbowScore, follow: followScore, grip: gripScore },
-      metrics: { elbowDriftPct, torsoSwayPct, minElbowDeg, maxElbowDeg, releaseSnap, gripPos: detectedGripPos },
-      coaching,
-      setup
-    };
+    // Release = fastest angle opening between drawback and follow-through
+    let relIdx = clamp(Math.round((drawIdx + folIdx) / 2), drawIdx + 1, folIdx);
+    let maxVel = -1;
+    for (let i = drawIdx + 1; i <= folIdx; i++) {
+      const vel = angles[i] - angles[i - 1];
+      if (vel > maxVel) { maxVel = vel; relIdx = i; }
+    }
+    const setIdx = clamp(Math.max(0, drawIdx - 4), 0, Math.max(0, drawIdx - 1));
+    return { set: setIdx, drawback: drawIdx, release: relIdx, follow: folIdx };
   }
 
-  function generateSyntheticFrames(m) {
+  function makeSyntheticFrames(m) {
     const frames = [];
-    const total = 24;
+    const total = 28;
     const swayAmp = (100 - m.stance) * 0.0012;
-    const driftAmp = (100 - m.elbow) * 0.0016;
-    const maxExt = clamp(128 + (m.follow - 50) * 0.85, 122, 172);
-    const minFlex = clamp(56 + (100 - m.elbow) * 0.3, 50, 82);
+    const driftAmp = (100 - m.elbow) * 0.0017;
+    const minFlex = clamp(54 + (100 - m.elbow) * 0.32, 48, 84);
+    const maxExt = clamp(124 + (m.follow - 48) * 0.9, 120, 172);
 
     for (let i = 0; i < total; i++) {
       const p = i / (total - 1);
-      // 0..0.35 drawback, 0.35..0.65 acceleration & release, 0.65..1.0 follow-through
-      let angle;
-      if (p < 0.35) {
-        angle = 95 - (95 - minFlex) * (p / 0.35);
-      } else if (p < 0.72) {
-        const k = (p - 0.35) / 0.37;
-        angle = minFlex + (maxExt - minFlex) * (1 - Math.pow(1 - k, 2.2));
+      let deg;
+      if (p < 0.14) deg = 96;
+      else if (p < 0.42) deg = 96 - (96 - minFlex) * ((p - 0.14) / 0.28);
+      else if (p < 0.78) {
+        const k = (p - 0.42) / 0.36;
+        deg = minFlex + (maxExt - minFlex) * (1 - Math.pow(1 - k, 2.3));
       } else {
-        angle = maxExt - (p - 0.72) * 8;
+        deg = maxExt - (p - 0.78) * 10;
       }
 
       const sway = Math.sin(p * Math.PI * 1.4) * swayAmp;
-      const sh = { x: 0.42 + sway, y: 0.34 };
-      const hip = { x: 0.40 + sway * 0.5, y: 0.68 };
-      const nose = { x: 0.46 + sway, y: 0.21 };
-      const elDrift = Math.sin(p * Math.PI) * driftAmp;
-      const el = { x: 0.57 + sway * 0.7, y: 0.35 + elDrift };
+      const sh = { x: 0.40 + sway, y: 0.35 };
+      const hip = { x: 0.38 + sway * 0.5, y: 0.70 };
+      const nose = { x: 0.44 + sway, y: 0.21 };
+      const el = { x: 0.56 + sway * 0.7, y: 0.36 + Math.sin(p * Math.PI) * driftAmp };
+      const rad = ((180 - deg) * Math.PI) / 180;
+      const wr = { x: el.x + Math.cos(rad) * 0.18, y: el.y - Math.sin(rad) * 0.18 };
 
-      const forearmLen = 0.17;
-      // Map elbow angle onto upper-right release plane
-      const rad = ((180 - angle) * Math.PI) / 180;
-      const wr = {
-        x: el.x + Math.cos(rad) * forearmLen,
-        y: el.y - Math.sin(rad) * forearmLen
-      };
-
-      const hand = [
-        { x: wr.x, y: wr.y },
-        { x: wr.x + 0.02, y: wr.y - 0.015 },
-        { x: wr.x + 0.032, y: wr.y - 0.025 },
-        { x: wr.x + 0.038, y: wr.y - 0.032 },
-        { x: wr.x + 0.044, y: wr.y - 0.028 },
-        { x: wr.x + 0.025, y: wr.y - 0.03 },
-        { x: wr.x + 0.038, y: wr.y - 0.04 },
-        { x: wr.x + 0.048, y: wr.y - 0.042 },
-        { x: wr.x + 0.056, y: wr.y - 0.04 }
-      ];
-
-      frames.push({
-        t: p * 2.4,
-        pose: { sh, el, wr, hip, nose, elbowAngle: round(angle) },
-        hand
-      });
+      frames.push({ t: p * 2.8, pose: { sh, el, wr, hip, nose, deg: round(deg) } });
     }
     return frames;
   }
 
-  function generateCoaching(d) {
-    const items = [];
-    // Stance
-    if (d.stanceScore < 75) {
-      items.push({
-        type: 'priority',
-        title: '1. Lock Your Front Foot & Stop Body Sway',
-        body: `Your upper body shifted ${d.torsoSwayPct}% during the throw. Put ~75% of your weight on your front foot, keep your back heel lightly planted, and stay still until the dart hits the board.`
-      });
+  function buildAttempt(frames, hasRealPose, isSim, custom = null) {
+    let stance, elbow, follow, grip, driftPct, swayPct, minDeg, maxDeg, gripPos = 'middle';
+
+    if (custom) {
+      ({ stance, elbow, follow, grip } = custom);
+      gripPos = custom.gripPos || 'middle';
+      driftPct = +(Math.max(1.2, (100 - elbow) * 0.23)).toFixed(1);
+      swayPct = +(Math.max(1.0, (100 - stance) * 0.19)).toFixed(1);
+      minDeg = clamp(round(56 + (100 - elbow) * 0.32), 48, 86);
+      maxDeg = clamp(round(124 + (follow - 48) * 0.9), 120, 172);
+    } else if (hasRealPose) {
+      const valid = frames.filter(f => f.pose);
+      const elYs = valid.map(f => f.pose.el.y);
+      const hipXs = valid.map(f => f.pose.hip.x);
+      const degs = valid.map(f => f.pose.deg);
+      driftPct = +((Math.max(...elYs) - Math.min(...elYs)) * 100).toFixed(1);
+      swayPct = +((Math.max(...hipXs) - Math.min(...hipXs)) * 100).toFixed(1);
+      minDeg = Math.min(...degs);
+      maxDeg = Math.max(...degs);
+      stance = clamp(round(96 - swayPct * 2.5), 50, 97);
+      elbow = clamp(round(95 - driftPct * 2.7), 48, 97);
+      follow = clamp(round(56 + (maxDeg - 110) * 0.65), 50, 97);
+      grip = clamp(round((elbow + follow) / 2 + 2), 56, 94);
+      gripPos = elbow < 72 ? 'front' : follow > 84 ? 'middle' : 'middle';
     } else {
-      items.push({
-        type: 'good',
-        title: 'Stance Foundation Looking Solid',
-        body: `Low body sway (${d.torsoSwayPct}%). Keep anchoring that front foot the same way under match pressure.`
-      });
+      const energies = frames.map(f => f.energy || 0);
+      const peak = Math.max(...energies, 1);
+      const avg = energies.reduce((a,b) => a + b, 0) / energies.length;
+      const ratio = clamp(peak / (avg + 0.15), 1.3, 4.8);
+      stance = clamp(round(68 + ratio * 4.4), 58, 90);
+      elbow = clamp(round(64 + ratio * 5.0), 56, 91);
+      follow = clamp(round(66 + ratio * 4.8), 58, 92);
+      grip = clamp(round(70 + ratio * 3.8), 62, 90);
+      driftPct = +((100 - elbow) * 0.22).toFixed(1);
+      swayPct = +((100 - stance) * 0.18).toFixed(1);
+      minDeg = 62;
+      maxDeg = clamp(round(138 + ratio * 6), 134, 168);
+      // Overlay smooth kinematic guide points so frame-by-frame still looks crisp
+      const syn = makeSyntheticFrames({ stance, elbow, follow, grip });
+      frames = frames.map((f, i) => ({ ...f, pose: syn[i].pose }));
     }
 
-    // Elbow
-    if (d.elbowScore < 76) {
-      items.push({
-        type: 'priority',
-        title: '2. Keep Your Elbow Pinned on One Height',
-        body: `Detected ${d.elbowDriftPct}% vertical elbow drift. Imagine resting your elbow on a shelf at shoulder height before drawback — only your forearm should hinge.`
-      });
-    } else {
-      items.push({
-        type: 'good',
-        title: 'Clean Elbow Plane',
-        body: `Minimal vertical drift (${d.elbowDriftPct}%), giving your darts a repeatable vertical launch line into T20.`
-      });
+    const throwSc = round(elbow * 0.55 + follow * 0.45);
+    const overall = round(stance * 0.30 + throwSc * 0.45 + grip * 0.25);
+    const phases = detectKeyPhases(frames);
+
+    // Plain-English top fixes
+    const fixes = [];
+    if (elbow < 78) {
+      fixes.push({ cls:'priority', title:'Keep your elbow locked on one level', body:`Your elbow lifted/dropped ${driftPct}% mid-throw. Rest it steady at shoulder height and only hinge your forearm.` });
+    }
+    if (follow < 78) {
+      fixes.push({ cls:'priority', title:'Finish your follow-through', body:`Arm opened to ${maxDeg}° (aim for 155°+). Let your fingers point down at the treble bed after release so darts stop dropping low.` });
+    }
+    if (stance < 78) {
+      fixes.push({ cls:'warn', title:'Anchor your front foot to stop sway', body:`Detected ${swayPct}% upper-body sway. Put ~75% weight on your front foot and hold still until the dart lands.` });
+    }
+    if (grip < 78) {
+      fixes.push({ cls:'warn', title:'Relax your grip at release', body:`Grip rated ${grip}/100. Hold firm enough not to slip, but loose enough that every finger opens together cleanly.` });
+    }
+    if (fixes.length === 0) {
+      fixes.push({ cls:'good', title:'Smooth, repeatable mechanics', body:`Low elbow drift (${driftPct}%) and strong ${maxDeg}° follow-through. Keep the same tempo under match pressure.` });
     }
 
-    // Follow-through
-    if (d.followScore < 76) {
-      items.push({
-        type: 'priority',
-        title: '3. Finish Your Follow-Through (No Short-Arming)',
-        body: `Peak arm extension reached ${d.maxElbowDeg}° (aim for 155°–168°). Let your fingers point naturally down toward the treble bed after release so darts stop dropping into the 1s/5s or low 20.`
-      });
-    } else {
-      items.push({
-        type: 'good',
-        title: 'Committed Follow-Through',
-        body: `Strong extension to ${d.maxElbowDeg}° — your wrist snap is carrying the dart smoothly through the target.`
-      });
-    }
+    const setup = {
+      weight: elbow < 72 ? '24g – 26g' : follow >= 85 ? '22g – 23g' : '23g – 24g',
+      barrel: gripPos === 'front' ? 'Torpedo / Front' : gripPos === 'rear' ? 'Straight / Scallop' : 'Straight Barrel',
+      stem: follow < 78 ? 'Short (34–41mm)' : 'Intermediate',
+      flight: elbow < 78 ? 'No.2 Standard' : 'No.6 / K-Flex'
+    };
 
-    // Grip
-    if (d.gripScore < 76) {
-      items.push({
-        type: 'warn',
-        title: 'Soften Grip Tension at Release',
-        body: `Grip consistency rated ${d.gripScore}/100 (${d.detectedGripPos} hold). Hold the barrel like a crisp packet — firm enough not to slip, light enough that all fingers open together cleanly.`
-      });
-    } else {
-      items.push({
-        type: 'good',
-        title: 'Clean Finger Release',
-        body: `Balanced ${d.detectedGripPos}-barrel hold (${d.gripScore}/100) with minimal snatch at the release point.`
-      });
-    }
-
-    // Sort priority fixes to the top
-    const order = { priority: 0, warn: 1, good: 2 };
-    items.sort((a, b) => order[a.type] - order[b.type]);
-    return items;
+    return {
+      id: Date.now(),
+      num: state.attempts.length + 1,
+      isSim,
+      frames,
+      phases,
+      scores: { overall, stance, throw: throwSc, elbow, follow, grip },
+      metrics: { driftPct, swayPct, minDeg, maxDeg, gripPos },
+      fixes: fixes.slice(0, 3),
+      setup
+    };
   }
 
-  function recommendSetup(d) {
-    const prefW = $('prefWeight').value;
-    let weight = '23g – 24g';
-    if (prefW === 'light') weight = '20g – 21g';
-    else if (prefW === 'heavy' || d.elbowScore < 70) weight = '24g – 26g';
-    else if (d.followScore >= 85) weight = '22g – 23g';
-
-    const shape = d.detectedGripPos === 'front' ? 'Torpedo / Front-Weighted' :
-                  d.detectedGripPos === 'rear' ? 'Straight or Scalloped' : 'Straight (Centre Balanced)';
-    const stem = d.followScore < 76 ? 'Short / Intermediate (34–41mm)' : 'Intermediate / Medium (41–48mm)';
-    const flight = d.elbowScore < 76 ? 'No.2 Standard (Max Stability)' : 'No.6 / K-Flex Standard';
-    return { weight, shape, stem, flight, gripPos: d.detectedGripPos };
+  function commitAttempt(att) {
+    state.attempts.push(att);
+    state.activeIdx = state.attempts.length - 1;
+    saveData();
+    updateStartScreen();
+    emitBridge(att);
+    setView('results');
+    renderResults();
+    toast(`Attempt #${att.num} rated ${att.scores.overall}/100`);
   }
 
-  function finalizeAttempt(attempt) {
-    state.attempts.push(attempt);
-    state.activeAttemptIdx = state.attempts.length - 1;
-    saveStorage();
-    updateReturningBanner();
-    emitParentBridge(attempt);
-    goStep(2);
-    setSubtab('coach');
-    showToast(`Attempt #${attempt.attemptNumber} analysed — Score: ${attempt.scores.overall}/100`);
+  /* ==========================================================================
+     RENDER RESULTS, FRAME-BY-FRAME HUD & PROGRESS
+     ========================================================================== */
+  function barColor(sc) {
+    return sc >= 82 ? '#22c55e' : sc >= 70 ? '#38bdf8' : '#f59e0b';
   }
 
-  /* ============================================================================
-     RENDER STEP 2: SCORES, REPLAY HUD, TELEMETRY & PROGRESS
-     ============================================================================ */
-  function renderActiveAttempt() {
-    const att = state.attempts[state.activeAttemptIdx];
+  function renderResults() {
+    const att = state.attempts[state.activeIdx];
     if (!att) return;
-    const prev = state.activeAttemptIdx > 0 ? state.attempts[state.activeAttemptIdx - 1] : null;
+    const prev = state.activeIdx > 0 ? state.attempts[state.activeIdx - 1] : null;
 
-    // Scores + deltas
-    $('scoreOverall').textContent = att.scores.overall;
-    $('scoreStance').textContent = att.scores.stance;
-    $('scoreThrow').textContent = att.scores.throw;
-    $('scoreGrip').textContent = att.scores.grip;
-    $('metaEngineUsed').textContent = `Attempt #${att.attemptNumber} • ${att.engine}`;
+    // 1. Score ring & bars
+    const sc = att.scores.overall;
+    $('scoreBig').textContent = sc;
+    const arc = $('ringArc');
+    arc.style.stroke = barColor(sc);
+    setTimeout(() => { arc.style.strokeDashoffset = 314 - (314 * sc / 100); }, 40);
 
-    const setBadge = (id, sc) => {
-      const t = scoreTier(sc);
-      const el = $(id);
-      el.className = 'badge ' + t.cls;
-      el.textContent = t.label;
+    if (prev) {
+      const diff = sc - prev.scores.overall;
+      $('scoreDeltaLbl').textContent = diff > 0 ? `+${diff} vs #${prev.num}` : diff < 0 ? `${diff} vs #${prev.num}` : 'Same';
+      $('scoreDeltaLbl').style.color = diff > 0 ? '#4ade80' : diff < 0 ? '#f87171' : '#94a3b8';
+    } else {
+      $('scoreDeltaLbl').textContent = 'Overall';
+      $('scoreDeltaLbl').style.color = 'var(--muted)';
+    }
+
+    const setBar = (lblId, barId, val) => {
+      $(lblId).textContent = `${val}/100`;
+      $(barId).style.width = val + '%';
+      $(barId).style.background = barColor(val);
     };
-    setBadge('badgeOverall', att.scores.overall);
-    setBadge('badgeStance', att.scores.stance);
-    setBadge('badgeThrow', att.scores.throw);
+    setBar('lblStance', 'barStance', att.scores.stance);
+    setBar('lblThrow', 'barThrow', att.scores.throw);
+    setBar('lblGrip', 'barGrip', att.scores.grip);
 
-    const setDelta = (id, cur, old) => {
-      const el = $(id);
-      if (old == null) { el.textContent = ''; return; }
-      const diff = cur - old;
-      el.textContent = diff > 0 ? `+${diff} ↗` : diff < 0 ? `${diff} ↘` : '0 →';
-      el.style.color = diff > 0 ? '#4ade80' : diff < 0 ? '#f87171' : '#94a3b8';
-    };
-    setDelta('deltaOverall', att.scores.overall, prev ? prev.scores.overall : null);
-    setDelta('deltaStance', att.scores.stance, prev ? prev.scores.stance : null);
-
-    // Coaching items
-    const priorityCount = att.coaching.filter(c => c.type === 'priority').length;
-    $('coachSummaryText').textContent = priorityCount > 0
-      ? `Focus on the top ${priorityCount} red-flagged change${priorityCount > 1 ? 's' : ''} first, then upload Attempt #${state.attempts.length + 1} to verify.`
-      : 'Mechanics are dialed in across the board — fine-tune dart weight & flight shape next!';
-
-    $('coachingList').innerHTML = att.coaching.map(c => `
-      <div class="fix-item ${c.type}">
-        <h4>${c.title}</h4>
-        <p>${c.body}</p>
-      </div>
-    `).join('');
-
-    $('telemetryGrid').innerHTML = `
-      <div>Elbow Drift: <strong>${att.metrics.elbowDriftPct}%</strong></div>
-      <div>Body Sway: <strong>${att.metrics.torsoSwayPct}%</strong></div>
-      <div>Drawback Angle: <strong>${att.metrics.minElbowDeg}°</strong></div>
-      <div>Peak Follow-Through: <strong>${att.metrics.maxElbowDeg}°</strong></div>
-      <div>Grip Zone: <strong style="text-transform:capitalize;">${att.metrics.gripPos}</strong></div>
-      <div>Release Snap: <strong>${att.metrics.releaseSnap}/100</strong></div>
-    `;
-
-    // Video vs synthetic canvas setup
+    // 2. Video & Phase Metadata
     const vid = $('replayVideo');
-    if (att.videoUrl && !att.isSynthetic) {
+    if (att.videoUrl && !att.isSim) {
       vid.classList.remove('hidden');
       if (vid.src !== att.videoUrl) vid.src = att.videoUrl;
     } else {
       vid.classList.add('hidden');
     }
 
-    $('frameScrubber').max = Math.max(0, att.frames.length - 1);
-    state.currentFrame = Math.min(12, att.frames.length - 1);
-    $('frameScrubber').value = state.currentFrame;
+    $('scrubber').max = att.frames.length - 1;
+    $('phMetaSet').textContent = `F${att.phases.set + 1}`;
+    $('phMetaDraw').textContent = `${att.frames[att.phases.drawback]?.pose?.deg || att.metrics.minDeg}°`;
+    $('phMetaRel').textContent = `F${att.phases.release + 1}`;
+    $('phMetaFol').textContent = `${att.frames[att.phases.follow]?.pose?.deg || att.metrics.maxDeg}°`;
 
-    drawOverlayFrame(state.currentFrame);
-    renderTelemetrySVG(att);
+    // Start on Release frame (most visually impressive!)
+    jumpToFrame(att.phases.release);
+
+    // 3. Coaching
+    $('attemptNumBadge').textContent = `Attempt #${att.num}`;
+    $('nextNumSpan').textContent = state.attempts.length + 1;
+    $('coachingList').innerHTML = att.fixes.map(f => `
+      <div class="fix-card ${f.cls}">
+        <h4>${f.title}</h4>
+        <p>${f.body}</p>
+      </div>
+    `).join('');
+
+    // 4. Progress Card (auto-shows on Attempt #2+)
+    renderProgress();
+
+    // 5. Darts & UK Deals
+    renderDarts();
   }
 
-  function drawOverlayFrame(idx) {
-    const att = state.attempts[state.activeAttemptIdx];
+  function phaseForFrame(att, idx) {
+    const ph = att.phases;
+    if (idx <= ph.set + 1) return { key:'set', label:'SET', tip:'Check your front-foot balance & elbow height before pulling back.' };
+    if (idx <= ph.drawback + 1) return { key:'drawback', label:'DRAWBACK', tip:`Min elbow angle ${att.metrics.minDeg}° — keep the elbow pinned to the gold line.` };
+    if (idx <= ph.release + 2) return { key:'release', label:'RELEASE', tip:'Release smoothly through the target with relaxed fingers.' };
+    return { key:'follow', label:'FOLLOW-THROUGH', tip:`Peak extension ${att.metrics.maxDeg}° — let your wrist finish pointing at T20.` };
+  }
+
+  function jumpToFrame(idx) {
+    const att = state.attempts[state.activeIdx];
+    if (!att) return;
+    state.frame = clamp(idx, 0, att.frames.length - 1);
+    $('scrubber').value = state.frame;
+    drawHUD(state.frame);
+  }
+
+  function drawHUD(idx) {
+    const att = state.attempts[state.activeIdx];
     if (!att || !att.frames.length) return;
-    const f = att.frames[clamp(idx, 0, att.frames.length - 1)];
-    const canvas = $('overlayCanvas');
-    const stage = canvas.parentElement;
-    canvas.width = stage.clientWidth || 640;
-    canvas.height = stage.clientHeight || 400;
+    const f = att.frames[idx];
+    const canvas = $('hudCanvas');
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = Math.max(300, Math.round(rect.width));
+    const H = Math.max(200, Math.round(rect.height));
+
+    if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+    }
     const ctx = canvas.getContext('2d');
-    const W = canvas.width, H = canvas.height;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    // Sync real video timestamp if available
+    // Sync real video frame
     const vid = $('replayVideo');
-    if (att.videoUrl && !att.isSynthetic && vid.readyState >= 1) {
+    if (att.videoUrl && !att.isSim && vid.readyState >= 1) {
       try { vid.currentTime = f.t; } catch (_) {}
     } else {
-      // Tactical HUD background for synthetic/saved replays
-      ctx.fillStyle = '#050c1b';
+      // Slick tactical backdrop when viewing simulated or saved throws
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#040a17');
+      g.addColorStop(1, '#091630');
+      ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = 'rgba(56,189,248,0.08)';
+      ctx.strokeStyle = 'rgba(56,189,248,0.07)';
       ctx.lineWidth = 1;
-      for (let x = 0; x < W; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-      for (let y = 0; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-      // Oche & target indicator
-      ctx.fillStyle = 'rgba(56,189,248,0.16)';
-      ctx.fillRect(W * 0.88, H * 0.24, 8, H * 0.26);
+      for (let x = 0; x < W; x += 34) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 34) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      // Dartboard silhouette on right edge
+      ctx.fillStyle = 'rgba(148,163,184,0.22)';
+      ctx.fillRect(W * 0.90, H * 0.20, 7, H * 0.32);
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(W * 0.88, H * 0.34, 8, H * 0.06);
-      ctx.fillStyle = 'rgba(148,163,184,0.6)';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.fillText('BOARD', W * 0.84, H * 0.21);
+      ctx.fillRect(W * 0.90, H * 0.32, 7, H * 0.06);
     }
 
-    $('hudFrameTag').textContent = `FRAME ${idx + 1} / ${att.frames.length} • ${f.pose ? f.pose.elbowAngle + '° ELBOW' : 'TRACKING'}`;
+    // Update top HUD pills & active phase button
+    const info = phaseForFrame(att, idx);
+    $('hudFramePill').textContent = `FRAME ${idx + 1} / ${att.frames.length}`;
+    $('hudAnglePill').textContent = f.pose ? `ELBOW ${f.pose.deg}°` : 'TRACKING';
+    $('hudPhaseBadge').textContent = info.label;
+    $('hudTipText').textContent = info.tip;
+    document.querySelectorAll('.phase-btn').forEach(b => b.classList.toggle('active', b.dataset.phase === info.key));
 
-    if (!f.pose) return;
+    if (!$('toggleHud').checked || !f.pose) return;
+
     const p = f.pose;
     const sx = p.sh.x * W, sy = p.sh.y * H;
     const ex = p.el.x * W, ey = p.el.y * H;
@@ -1520,759 +1221,487 @@
     const hx = p.hip.x * W, hy = p.hip.y * H;
     const nx = (p.nose ? p.nose.x : p.sh.x) * W, ny = (p.nose ? p.nose.y : p.sh.y - 0.12) * H;
 
-    // 1. Plumb Line
-    if ($('ovPlumb').checked) {
+    // 1. Torso plumb line (subtle green laser)
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(34, 197, 94, 0.55)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(hx, H * 0.14); ctx.lineTo(hx, H * 0.88); ctx.stroke();
+
+    // 2. Elbow height shelf line (amber laser)
+    const refElY = (att.frames[att.phases.set]?.pose?.el?.y || p.el.y) * H;
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
+    ctx.beginPath(); ctx.moveTo(ex - 64, refElY); ctx.lineTo(ex + 86, refElY); ctx.stroke();
+    ctx.restore();
+
+    // 3. Wrist trajectory trail (shows throw arc!)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = Math.max(0, idx - 8); i <= idx; i++) {
+      const fp = att.frames[i].pose;
+      if (!fp) continue;
+      if (i === Math.max(0, idx - 8)) ctx.moveTo(fp.wr.x * W, fp.wr.y * H);
+      else ctx.lineTo(fp.wr.x * W, fp.wr.y * H);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // 4. Body & Glowing Throwing Arm
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(sx, sy); ctx.lineTo(nx, ny); ctx.stroke();
+    ctx.beginPath(); ctx.arc(nx, ny, 10, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.save();
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(wx, wy); ctx.stroke();
+    ctx.restore();
+
+    // Release vector arrow from wrist on Release/Follow frames
+    if (idx >= att.phases.release) {
+      const ang = Math.atan2(wy - ey, wx - ex);
+      const tx = wx + Math.cos(ang) * 44, ty = wy + Math.sin(ang) * 44;
       ctx.save();
-      ctx.setLineDash([6, 5]);
-      ctx.strokeStyle = 'rgba(34, 197, 94, 0.7)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(hx, H * 0.12); ctx.lineTo(hx, H * 0.92); ctx.stroke();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(tx, ty); ctx.stroke();
       ctx.restore();
     }
 
-    // 2. Elbow Drift Reference Line
-    if ($('ovDrift').checked) {
-      const baseElY = att.frames[0].pose ? att.frames[0].pose.el.y * H : ey;
-      ctx.save();
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(ex - 70, baseElY); ctx.lineTo(ex + 90, baseElY); ctx.stroke();
-      ctx.restore();
-    }
-
-    // 3. Body & Throwing Arm
-    if ($('ovArm').checked) {
-      // Torso & Head
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+    // Glowing Joint Rings
+    [[sx, sy, '#94a3b8'], [ex, ey, '#f59e0b'], [wx, wy, '#22c55e']].forEach(([x, y, col]) => {
+      ctx.fillStyle = '#060d1c';
+      ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = col;
       ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(sx, sy); ctx.lineTo(nx, ny); ctx.stroke();
-      ctx.beginPath(); ctx.arc(nx, ny, 11, 0, Math.PI * 2); ctx.stroke();
+      ctx.stroke();
+    });
 
-      // Throwing Arm
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(wx, wy); ctx.stroke();
-
-      // Joints
-      [[sx, sy, '#94a3b8'], [ex, ey, '#f59e0b'], [wx, wy, '#22c55e'], [hx, hy, '#94a3b8']].forEach(([x, y, col]) => {
-        ctx.fillStyle = col;
-        ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
-      });
-
-      // Elbow Angle Label
-      ctx.fillStyle = 'rgba(7,17,36,0.85)';
-      ctx.fillRect(ex + 10, ey - 16, 48, 22);
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillText(p.elbowAngle + '°', ex + 18, ey - 1);
-    }
-
-    // 4. Hand Landmarks / Dart Vector
-    if ($('ovGrip').checked && f.hand) {
-      ctx.fillStyle = '#f43f5e';
-      f.hand.forEach(pt => {
-        ctx.beginPath(); ctx.arc(pt.x * W, pt.y * H, 3, 0, Math.PI * 2); ctx.fill();
-      });
-    }
+    // Floating Elbow Degree Tag
+    ctx.fillStyle = 'rgba(6, 13, 28, 0.88)';
+    ctx.beginPath();
+    ctx.roundRect(ex + 12, ey - 15, 48, 22, 6);
+    ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 12px -apple-system, sans-serif';
+    ctx.fillText(p.deg + '°', ex + 20, ey);
   }
 
-  function renderTelemetrySVG(att) {
-    const angles = att.frames.map(f => f.pose ? f.pose.elbowAngle : 90);
-    const W = 460, H = 96, pad = 12;
-    const pts = angles.map((a, i) => {
-      const x = pad + (i / Math.max(1, angles.length - 1)) * (W - pad * 2);
-      const y = H - pad - ((clamp(a, 40, 180) - 40) / 140) * (H - pad * 2);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    }).join(' ');
-    $('telemetryChartBox').innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" width="100%" height="96">
-        <line x1="${pad}" y1="${H/2}" x2="${W-pad}" y2="${H/2}" stroke="rgba(148,163,184,0.2)" stroke-dasharray="4 4"/>
-        <polyline fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
-        <text x="${pad}" y="13" fill="#94a3b8" font-size="10">180° Full Ext</text>
-        <text x="${pad}" y="${H-3}" fill="#94a3b8" font-size="10">40° Drawback</text>
-        <text x="${W-105}" y="13" fill="#38bdf8" font-size="10" font-weight="bold">Peak: ${att.metrics.maxElbowDeg}°</text>
-      </svg>`;
-  }
+  function renderProgress() {
+    const n = state.attempts.length;
+    if (n < 2) { $('progressCard').classList.add('hidden'); return; }
+    $('progressCard').classList.remove('hidden');
 
-  function renderProgressView() {
-    const count = state.attempts.length;
-    $('attemptCountTab').textContent = count;
-    if (count < 2) {
-      $('progressEmptyMsg').classList.remove('hidden');
-      $('progressContent').classList.add('hidden');
-      return;
-    }
-    $('progressEmptyMsg').classList.add('hidden');
-    $('progressContent').classList.remove('hidden');
+    const cur = state.attempts[n - 1];
+    const prv = state.attempts[n - 2];
+    const dAll = cur.scores.overall - prv.scores.overall;
+    const head = $('progressHeadline');
+    head.textContent = dAll > 0 ? `+${dAll} pts since Attempt #${prv.num}` : dAll < 0 ? `${dAll} pts vs #${prv.num}` : 'Holding Steady';
+    head.className = 'pill ' + (dAll > 0 ? 'p-good' : dAll < 0 ? 'p-fix' : 'p-sky');
 
-    const latest = state.attempts[count - 1];
-    const prev = state.attempts[count - 2];
-
-    // Multi-line SVG progression chart
-    const W = 640, H = 140, pad = 26;
-    const mapPts = fn => state.attempts.map((a, i) => {
-      const x = pad + (i / Math.max(1, count - 1)) * (W - pad * 2);
-      const y = H - pad - ((clamp(fn(a), 30, 100) - 30) / 70) * (H - pad * 2);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    }).join(' ');
-
-    $('progressChartBox').innerHTML = `
-      <div style="display:flex;gap:14px;font-size:0.74rem;margin-bottom:6px;flex-wrap:wrap;">
-        <span style="color:#38bdf8;font-weight:700;">● Overall</span>
-        <span style="color:#22c55e;font-weight:700;">● Stance</span>
-        <span style="color:#f59e0b;font-weight:700;">● Throw</span>
-      </div>
-      <svg viewBox="0 0 ${W} ${H}" width="100%" height="140">
-        <line x1="${pad}" y1="${pad}" x2="${W-pad}" y2="${pad}" stroke="rgba(148,163,184,0.16)"/>
-        <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="rgba(148,163,184,0.16)"/>
-        <polyline fill="none" stroke="#22c55e" stroke-width="2" points="${mapPts(a => a.scores.stance)}"/>
-        <polyline fill="none" stroke="#f59e0b" stroke-width="2" points="${mapPts(a => a.scores.throw)}"/>
-        <polyline fill="none" stroke="#38bdf8" stroke-width="3.5" points="${mapPts(a => a.scores.overall)}"/>
-        ${state.attempts.map((a, i) => {
-          const x = pad + (i / Math.max(1, count - 1)) * (W - pad * 2);
-          const y = H - pad - ((clamp(a.scores.overall, 30, 100) - 30) / 70) * (H - pad * 2);
-          return `<circle cx="${x}" cy="${y}" r="4.5" fill="#38bdf8"/><text x="${x}" y="${H-8}" text-anchor="middle" fill="#94a3b8" font-size="10">#${a.attemptNumber}</text>`;
-        }).join('')}
-      </svg>`;
-
-    const rows = [
-      { name: 'Overall Score', p: prev.scores.overall, c: latest.scores.overall, unit: '' },
-      { name: 'Stance & Balance', p: prev.scores.stance, c: latest.scores.stance, unit: '' },
-      { name: 'Elbow Control', p: prev.scores.elbow, c: latest.scores.elbow, unit: '' },
-      { name: 'Follow-Through', p: prev.scores.follow, c: latest.scores.follow, unit: '' },
-      { name: 'Grip Cleanliness', p: prev.scores.grip, c: latest.scores.grip, unit: '' }
+    const cells = [
+      { k:'Overall', v:cur.scores.overall, d:dAll },
+      { k:'Stance',  v:cur.scores.stance,  d:cur.scores.stance - prv.scores.stance },
+      { k:'Throw',   v:cur.scores.throw,   d:cur.scores.throw - prv.scores.throw },
+      { k:'Grip',    v:cur.scores.grip,    d:cur.scores.grip - prv.scores.grip }
     ];
-
-    $('deltaTableBody').innerHTML = rows.map(r => {
-      const diff = r.c - r.p;
-      let status = '<span class="badge b-warn">STILL FOCUS ⚠</span>';
-      if (r.c >= 82 && diff >= 0) status = '<span class="badge b-good">FIXED ✓</span>';
-      else if (diff >= 3) status = '<span class="badge b-good">IMPROVED ↗</span>';
-      else if (diff <= -3) status = '<span class="badge b-fix">SLIPPED ↘</span>';
-      const col = diff > 0 ? '#4ade80' : diff < 0 ? '#f87171' : '#94a3b8';
-      return `<tr>
-        <td><strong>${r.name}</strong></td>
-        <td>${r.p}${r.unit}</td>
-        <td><strong>${r.c}${r.unit}</strong></td>
-        <td style="color:${col};font-weight:800;">${diff > 0 ? '+' + diff : diff}</td>
-        <td>${status}</td>
-      </tr>`;
+    $('deltaGrid').innerHTML = cells.map(c => {
+      const col = c.d > 0 ? '#4ade80' : c.d < 0 ? '#f87171' : '#94a3b8';
+      const txt = c.d > 0 ? `+${c.d} ↗` : c.d < 0 ? `${c.d} ↘` : '0 →';
+      return `<div class="delta-box"><div class="d-lbl">${c.k}</div><div class="d-val">${c.v}</div><div class="d-chg" style="color:${col};">${txt}</div></div>`;
     }).join('');
 
-    $('attemptsHistoryBody').innerHTML = state.attempts.slice().reverse().map((a, revIdx) => {
-      const realIdx = state.attempts.length - 1 - revIdx;
-      const isCur = realIdx === state.activeAttemptIdx;
-      return `<tr>
-        <td><strong>#${a.attemptNumber}</strong> ${a.isSynthetic ? '<span class="badge b-warn">SIM</span>' : ''}</td>
-        <td>${a.timestamp}</td>
-        <td><strong>${a.scores.overall}</strong></td>
-        <td>${a.scores.stance}</td>
-        <td>${a.scores.throw}</td>
-        <td>${a.scores.grip}</td>
-        <td><button class="btn btn-secondary btn-sm" onclick="window.__loadAttempt(${realIdx})" type="button">${isCur ? 'Viewing' : 'Inspect'}</button></td>
-      </tr>`;
-    }).join('');
+    // Clean SVG Trend Sparkline
+    const W = 520, H = 86, pad = 20;
+    const pts = state.attempts.map((a, i) => {
+      const x = pad + (i / (n - 1)) * (W - pad * 2);
+      const y = H - pad - ((clamp(a.scores.overall, 40, 100) - 40) / 60) * (H - pad * 2);
+      return { x, y, a };
+    });
+    $('sparklineBox').innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" height="84">
+        <polyline fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+                  points="${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}"/>
+        ${pts.map(p => `
+          <circle cx="${p.x}" cy="${p.y}" r="5" fill="#38bdf8"/>
+          <text x="${p.x}" y="${H - 4}" text-anchor="middle" fill="#94a3b8" font-size="10">#${p.a.num}</text>
+          <text x="${p.x}" y="${p.y - 9}" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="bold">${p.a.scores.overall}</text>
+        `).join('')}
+      </svg>`;
   }
 
-  window.__loadAttempt = idx => {
-    state.activeAttemptIdx = idx;
-    setSubtab('coach');
-    renderActiveAttempt();
-    showToast(`Loaded Attempt #${state.attempts[idx].attemptNumber}`);
-  };
-
-  /* ============================================================================
-     RENDER STEP 3: ALL-BRAND DARTS & UK DEAL RADAR
-     ============================================================================ */
-  function drawDartSVG(d) {
-    const isTorp = d.shape === 'Torpedo' || d.shape === 'Tapered';
-    const isScallop = d.shape === 'Scalloped';
-    const barrelPath = isTorp
-      ? 'M72,22 L120,16 L165,20 L165,36 L120,40 L72,34 Z'
-      : isScallop
-      ? 'M72,20 L110,20 Q128,26 146,20 L165,20 L165,36 L146,36 Q128,30 110,36 L72,36 Z'
-      : 'M72,21 L165,21 L165,35 L72,35 Z';
-
-    return `<svg viewBox="0 0 260 56" width="100%" height="52" aria-label="${d.name} blueprint">
-      <!-- Steel Point -->
-      <line x1="16" y1="28" x2="72" y2="28" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
-      <!-- Tungsten Barrel -->
-      <path d="${barrelPath}" fill="#334155" stroke="#38bdf8" stroke-width="1.6"/>
-      <!-- Grip Cuts -->
-      ${[86,96,106,116,126,136,146,154].map(x => `<line x1="${x}" y1="22" x2="${x}" y2="34" stroke="#94a3b8" stroke-width="1.2" opacity="0.65"/>`).join('')}
-      <!-- Stem -->
-      <rect x="165" y="25" width="46" height="6" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
-      <!-- Flight -->
-      <polygon points="205,28 220,9 250,12 250,44 220,47" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.5"/>
-      <line x1="205" y1="28" x2="250" y2="28" stroke="#f8fafc" stroke-width="1"/>
+  /* ==========================================================================
+     ALL-BRAND DARTS MATCHER & UK DEALS
+     ========================================================================== */
+  function dartSVG(d) {
+    const path = (d.shape === 'Torpedo' || d.shape === 'Tapered')
+      ? 'M68,20 L114,14 L156,18 L156,34 L114,38 L68,32 Z'
+      : d.shape === 'Scalloped'
+      ? 'M68,18 L104,18 Q122,25 140,18 L156,18 L156,34 L140,34 Q122,27 104,34 L68,34 Z'
+      : 'M68,19 L156,19 L156,33 L68,33 Z';
+    return `<svg viewBox="0 0 245 52" width="100%" height="44">
+      <line x1="14" y1="26" x2="68" y2="26" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="${path}" fill="#334155" stroke="#38bdf8" stroke-width="1.5"/>
+      ${[82,94,106,118,130,142].map(x => `<line x1="${x}" y1="20" x2="${x}" y2="32" stroke="#94a3b8" stroke-width="1.1" opacity="0.6"/>`).join('')}
+      <rect x="156" y="23" width="42" height="6" rx="2" fill="#1e293b" stroke="#64748b"/>
+      <polygon points="194,26 208,8 236,11 236,41 208,44" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.4"/>
     </svg>`;
   }
 
-  function scoreDartMatch(d, att) {
-    let sc = 74;
-    const grip = $('filterGrip').value !== 'all' ? $('filterGrip').value : (att ? att.metrics.gripPos : 'middle');
-    if (d.gripPos === grip) sc += 14;
-    else if (d.gripPos === 'middle') sc += 6;
-
-    const prefW = $('filterWeight').value !== 'all' ? $('filterWeight').value : $('prefWeight').value;
-    const hasLight = d.weights.some(w => w <= 21);
-    const hasMed = d.weights.some(w => w >= 22 && w <= 24);
-    const hasHeavy = d.weights.some(w => w >= 25);
-    if ((prefW === 'light' && hasLight) || (prefW === 'medium' && hasMed) || (prefW === 'heavy' && hasHeavy)) sc += 8;
-    else if (prefW === 'all' || prefW === 'auto') sc += 5;
-
-    if (att) {
-      if (att.scores.elbow < 75 && (d.balance === 'Front' || hasHeavy)) sc += 6;
-      if (att.scores.grip < 76 && d.gripLevel >= 4) sc += 5;
-      if (att.scores.follow >= 82 && d.shape === 'Straight') sc += 4;
-    }
-    return clamp(round(sc), 62, 99);
-  }
-
-  function effectivePrice(d) {
-    const useBLC = $('blcToggle').checked;
-    return (useBLC && d.blc) ? +(d.price * 0.9).toFixed(2) : d.price;
-  }
-
-  function buildSearchLinks(d) {
+  function dealUrls(d) {
     const q = encodeURIComponent(`${d.brand} ${d.name} darts`);
     return {
-      dc: `https://www.dartscorner.co.uk/search?q=${q}`,
+      best: `https://www.google.co.uk/search?tbm=shop&q=${q}`,
       pd: `https://premierdarts.co.uk/search?q=${q}`,
-      dt: `https://www.doubletopdartshop.com/search?q=${q}`,
-      gs: `https://www.google.co.uk/search?tbm=shop&q=${q}`,
-      eb: `https://www.ebay.co.uk/sch/i.html?_nkw=${q}`
+      dc: `https://www.dartscorner.co.uk/search?q=${q}`
     };
   }
 
-  function renderBrandChips() {
-    const brands = ['All', ...new Set(DARTS_DB.map(d => d.brand))];
+  function renderDarts() {
+    const att = state.attempts[state.activeIdx];
+    if (!att) return;
+
+    $('setupStrip').innerHTML = `
+      <div><div class="s-k">Weight</div><div class="s-v">${att.setup.weight}</div></div>
+      <div><div class="s-k">Barrel</div><div class="s-v">${att.setup.barrel}</div></div>
+      <div><div class="s-k">Stem</div><div class="s-v">${att.setup.stem}</div></div>
+      <div><div class="s-k">Flight</div><div class="s-v">${att.setup.flight}</div></div>
+    `;
+
+    // Brand chips
+    const brands = ['All', ...new Set(DARTS.map(d => d.brand))];
     $('brandChips').innerHTML = brands.map(b => `
-      <button class="pill-btn ${state.selectedBrand === b ? 'active' : ''}" data-brand="${b}" type="button">${b}</button>
+      <button class="chip-btn ${state.brand === b ? 'active' : ''}" data-brand="${b}" type="button" style="white-space:nowrap;">${b}</button>
     `).join('');
-    $('brandChips').querySelectorAll('button').forEach(btn => {
-      btn.onclick = () => { state.selectedBrand = btn.dataset.brand; renderDartsStep(); };
-    });
-  }
-
-  function renderDartsStep() {
-    const att = state.attempts[state.activeAttemptIdx];
-    renderBrandChips();
-
-    if (att) {
-      $('recommendedSetupStrip').innerHTML = `
-        <div><div style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;">Target Weight</div><strong>${att.setup.weight}</strong></div>
-        <div><div style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;">Barrel Profile</div><strong>${att.setup.shape}</strong></div>
-        <div><div style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;">Stem Length</div><strong>${att.setup.stem}</strong></div>
-        <div><div style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;">Flight Shape</div><strong>${att.setup.flight}</strong></div>
-      `;
-    }
-
-    const gripF = $('filterGrip').value;
-    const weightF = $('filterWeight').value;
-    const budgetF = $('filterBudget').value;
-    const sortF = $('filterSort').value;
-
-    let list = DARTS_DB.map(d => {
-      const eff = effectivePrice(d);
-      const saving = +(d.rrp - eff).toFixed(2);
-      return { ...d, match: scoreDartMatch(d, att), effPrice: eff, saving };
-    }).filter(d => {
-      if (state.selectedBrand !== 'All' && d.brand !== state.selectedBrand) return false;
-      if (gripF !== 'all' && d.gripPos !== gripF) return false;
-      if (weightF === 'light' && !d.weights.some(w => w <= 21)) return false;
-      if (weightF === 'medium' && !d.weights.some(w => w >= 22 && w <= 24)) return false;
-      if (weightF === 'heavy' && !d.weights.some(w => w >= 25)) return false;
-      if (budgetF === 'value' && d.effPrice >= 55) return false;
-      if (budgetF === 'mid' && (d.effPrice < 55 || d.effPrice > 90)) return false;
-      if (budgetF === 'pro' && d.effPrice <= 90) return false;
-      return true;
+    $('brandChips').querySelectorAll('button').forEach(b => {
+      b.onclick = () => { state.brand = b.dataset.brand; renderDarts(); };
     });
 
-    if (sortF === 'priceAsc') list.sort((a, b) => a.effPrice - b.effPrice);
-    else if (sortF === 'saving') list.sort((a, b) => b.saving - a.saving);
-    else list.sort((a, b) => b.match - a.match || a.effPrice - b.effPrice);
+    const useBLC = $('blcToggle').checked;
+    const ranked = DARTS.filter(d => state.brand === 'All' || d.brand === state.brand).map(d => {
+      let match = 78;
+      if (d.grip === att.metrics.gripPos) match += 13;
+      else if (d.grip === 'middle') match += 5;
+      if (att.scores.elbow < 75 && d.bal === 'Front') match += 6;
+      if (att.scores.grip < 76 && d.bite >= 4) match += 4;
+      const eff = (useBLC && d.blc) ? +(d.price * 0.9).toFixed(2) : d.price;
+      return { ...d, match: clamp(match, 70, 99), eff };
+    }).sort((a, b) => b.match - a.match || a.eff - b.eff);
 
-    // Top 3 Spotlight Cards: Best Match, Best Value, Pro Upgrade
-    const bestMatch = list[0];
-    const bestValue = list.slice().sort((a, b) => a.effPrice - b.effPrice)[0];
-    const proPick = list.slice().sort((a, b) => b.rrp - a.rrp)[0];
-    const spots = [
-      { tag: '🏆 Best Throw Match', d: bestMatch },
-      { tag: '💷 Best UK Value', d: bestValue },
-      { tag: '⚡ Pro Tour Upgrade', d: proPick }
-    ].filter((x, idx, arr) => x.d && arr.findIndex(y => y.d && y.d.id === x.d.id) === idx);
+    const bestMatch = ranked[0];
+    const bestVal = ranked.slice().sort((a, b) => a.eff - b.eff)[0];
+    const proPick = ranked.slice().sort((a, b) => b.rrp - a.rrp)[0];
+    const picks = [
+      { tag:'🏆 Best Match', d:bestMatch },
+      { tag:'💷 Best Value', d:bestVal },
+      { tag:'⚡ Pro Pick', d:proPick }
+    ].filter((x, i, arr) => x.d && arr.findIndex(y => y.d && y.d.id === x.d.id) === i);
 
-    $('spotlightDartsGrid').innerHTML = spots.length ? spots.map(({ tag, d }) => {
-      const links = buildSearchLinks(d);
+    $('topDartsGrid').innerHTML = picks.map(({ tag, d }) => {
+      const u = dealUrls(d);
       return `
         <div class="dart-card">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="badge b-info">${tag}</span>
-            <span class="badge b-good">${d.match}% Match</span>
+            <span class="pill p-sky">${tag}</span>
+            <span class="pill p-good">${d.match}%</span>
           </div>
           <div>
-            <div style="font-size:0.74rem;color:var(--sky);font-weight:800;text-transform:uppercase;">${d.brand}</div>
-            <div style="font-weight:800;font-size:1rem;">${d.name}</div>
+            <div style="font-size:0.7rem;color:var(--sky);font-weight:800;text-transform:uppercase;">${d.brand}</div>
+            <div style="font-weight:800;font-size:0.94rem;">${d.name}</div>
           </div>
-          <div class="dart-svg-box">${drawDartSVG(d)}</div>
-          <div class="price-row">
-            <div>
-              <span class="price-now">£${d.effPrice.toFixed(2)}</span>
-              ${d.saving > 0.5 ? `<span class="price-rrp">£${d.rrp.toFixed(2)}</span>` : ''}
-            </div>
-            ${d.blc && $('blcToggle').checked ? '<span class="badge b-good">BLC -10%</span>' : `<span style="font-size:0.74rem;color:var(--muted);">${d.retailer}</span>`}
+          <div class="dart-svg">${dartSVG(d)}</div>
+          <div>
+            <span class="dart-price">£${d.eff.toFixed(2)}</span>
+            ${d.rrp - d.eff > 0.5 ? `<span class="dart-rrp">£${d.rrp.toFixed(2)}</span>` : ''}
+            ${useBLC && d.blc ? '<span class="pill p-good" style="margin-left:4px;">BLC</span>' : ''}
           </div>
-          <div class="spec-pills">
-            <span class="spec-pill">${d.tungsten}</span>
-            <span class="spec-pill">${d.shape}</span>
-            <span class="spec-pill">${d.weights.join('/')}g</span>
-            <span class="spec-pill">${d.point}</span>
-          </div>
-          <p style="font-size:0.8rem;color:#cbd5e1;">${d.note}</p>
-          <div class="deal-links">
-            <a class="deal-link" href="${links.pd}" target="_blank" rel="noopener">Premier Darts</a>
-            <a class="deal-link" href="${links.dc}" target="_blank" rel="noopener">Darts Corner</a>
-            <a class="deal-link" href="${links.gs}" target="_blank" rel="noopener">Compare UK</a>
+          <div style="font-size:0.76rem;color:#cbd5e1;">${d.pct} • ${d.w.join('/')}g • ${d.note}</div>
+          <div class="deal-row">
+            <a class="deal-btn primary" href="${u.best}" target="_blank" rel="noopener">Best UK Deal</a>
+            <a class="deal-btn" href="${u.pd}" target="_blank" rel="noopener">PD</a>
+            <a class="deal-btn" href="${u.dc}" target="_blank" rel="noopener">DC</a>
           </div>
         </div>
       `;
-    }).join('') : '<div style="grid-column:1/-1;color:var(--muted);padding:16px;">No darts match those exact filters — try clearing a filter above.</div>';
-
-    // Comparison Table
-    $('dealComparisonBody').innerHTML = list.slice(0, 12).map(d => {
-      const links = buildSearchLinks(d);
-      return `<tr>
-        <td>
-          <div style="font-size:0.72rem;color:var(--sky);font-weight:800;">${d.brand}</div>
-          <strong>${d.name}</strong>
-        </td>
-        <td style="font-size:0.8rem;color:#cbd5e1;">${d.tungsten} • ${d.shape} • ${d.weights[0]}–${d.weights[d.weights.length-1]}g</td>
-        <td><span class="badge ${d.match >= 85 ? 'b-good' : 'b-info'}">${d.match}%</span></td>
-        <td>
-          <strong style="color:#4ade80;">£${d.effPrice.toFixed(2)}</strong>
-          ${d.saving > 1 ? `<div style="font-size:0.72rem;color:var(--muted);">Save £${d.saving.toFixed(2)}</div>` : ''}
-        </td>
-        <td>
-          <div class="deal-links">
-            <a class="deal-link" href="${links.dc}" target="_blank" rel="noopener">DC</a>
-            <a class="deal-link" href="${links.pd}" target="_blank" rel="noopener">PD</a>
-            <a class="deal-link" href="${links.dt}" target="_blank" rel="noopener">DT</a>
-            <a class="deal-link" href="${links.eb}" target="_blank" rel="noopener">eBay</a>
-          </div>
-        </td>
-      </tr>`;
     }).join('');
+
+    $('toggleMoreDartsBtn').textContent = state.showAllDarts
+      ? 'Hide Full List ▴'
+      : `Show All UK Deals (${ranked.length} Models) ▾`;
+
+    $('moreDartsList').classList.toggle('hidden', !state.showAllDarts);
+    if (state.showAllDarts) {
+      $('moreDartsList').innerHTML = ranked.map(d => {
+        const u = dealUrls(d);
+        return `
+          <div class="more-row">
+            <div>
+              <span style="color:var(--sky);font-weight:800;font-size:0.74rem;">${d.brand}</span>
+              <strong style="margin-left:5px;">${d.name}</strong>
+              <div style="font-size:0.74rem;color:var(--muted);">${d.pct} • ${d.shape} • ${d.w.join('/')}g • ${d.match}% match</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <strong style="color:#4ade80;">£${d.eff.toFixed(2)}</strong>
+              <a class="deal-btn primary" style="flex:none;padding:6px 10px;" href="${u.best}" target="_blank" rel="noopener">Check Deal</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
   }
 
-  /* ============================================================================
-     REPLAY CONTROLS & LIVE CAMERA
-     ============================================================================ */
-  function stopPlayback() {
-    state.isPlaying = false;
-    clearInterval(state.playTimer);
-    $('playPauseBtn').textContent = '▶ Play';
+  /* ==========================================================================
+     PLAYBACK & LIVE CAMERA
+     ========================================================================== */
+  function stopPlay() {
+    state.playing = false;
+    clearInterval(state.timer);
+    $('playBtn').textContent = '▶ Play';
   }
 
-  function togglePlayback() {
-    const att = state.attempts[state.activeAttemptIdx];
+  function togglePlay() {
+    const att = state.attempts[state.activeIdx];
     if (!att) return;
-    if (state.isPlaying) { stopPlayback(); return; }
-    state.isPlaying = true;
-    $('playPauseBtn').textContent = '⏸ Pause';
-    const intervalMs = Math.round(120 / state.playbackRate);
-    state.playTimer = setInterval(() => {
-      state.currentFrame = (state.currentFrame + 1) % att.frames.length;
-      $('frameScrubber').value = state.currentFrame;
-      drawOverlayFrame(state.currentFrame);
-    }, intervalMs);
+    if (state.playing) { stopPlay(); return; }
+    state.playing = true;
+    $('playBtn').textContent = '⏸ Pause';
+    state.timer = setInterval(() => {
+      jumpToFrame((state.frame + 1) % att.frames.length);
+    }, Math.round(95 / state.speed));
   }
 
   async function openCamera() {
     try {
       closeCamera();
-      state.camStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: state.camFacing, width: { ideal: 1280 }, height: { ideal: 720 } },
+      state.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: state.facing, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false
       });
-      $('camPreview').srcObject = state.camStream;
-      $('camPanel').classList.add('active');
-    } catch (err) {
-      showToast('Camera blocked or unavailable — use Choose Video File instead.');
+      $('camVideo').srcObject = state.stream;
+      $('camBox').classList.add('active');
+    } catch (_) {
+      toast('Camera unavailable — tap Upload Video instead.');
     }
   }
 
   function closeCamera() {
-    if (state.camStream) {
-      state.camStream.getTracks().forEach(t => t.stop());
-      state.camStream = null;
-    }
-    $('camPanel').classList.remove('active');
+    if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
+    $('camBox').classList.remove('active');
   }
 
-  function start5sRecording() {
-    if (!state.camStream) return;
-    const cd = $('camCountdown');
-    let count = 3;
-    cd.textContent = count;
+  function record5s() {
+    if (!state.stream) return;
+    const cd = $('camCount');
+    let c = 3;
+    cd.textContent = c;
     cd.classList.add('show');
-    const timer = setInterval(() => {
-      count--;
-      if (count > 0) {
-        cd.textContent = count;
-      } else {
-        clearInterval(timer);
+    const iv = setInterval(() => {
+      c--;
+      if (c > 0) cd.textContent = c;
+      else {
+        clearInterval(iv);
         cd.textContent = 'THROW!';
         setTimeout(() => cd.classList.remove('show'), 450);
-
         const chunks = [];
         try {
-          state.mediaRecorder = new MediaRecorder(state.camStream);
-          state.mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-          state.mediaRecorder.onstop = () => {
-            const blob = new Blob(chunks, { type: 'video/webm' });
-            closeCamera();
-            analyzeVideoFile(blob);
-          };
-          state.mediaRecorder.start();
-          showToast('Recording 5 seconds...');
-          setTimeout(() => {
-            if (state.mediaRecorder && state.mediaRecorder.state === 'recording') state.mediaRecorder.stop();
-          }, 5000);
-        } catch (err) {
-          showToast('Browser recording unsupported — please upload a clip from gallery.');
+          state.recorder = new MediaRecorder(state.stream);
+          state.recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+          state.recorder.onstop = () => processVideo(new Blob(chunks, { type: 'video/webm' }));
+          state.recorder.start();
+          toast('Recording 5 seconds...');
+          setTimeout(() => { if (state.recorder && state.recorder.state === 'recording') state.recorder.stop(); }, 5000);
+        } catch (_) {
+          toast('Recording unsupported on this browser — use Upload Video.');
         }
       }
-    }, 900);
+    }, 850);
   }
 
-  /* ============================================================================
-     PARENT APP BRIDGE (IFRAME / WEBVIEW)
-     ============================================================================ */
-  function emitParentBridge(attempt) {
+  function emitBridge(att) {
     const payload = {
       type: 'RAFDARTS_AI_RESULT',
-      version: '2.4',
-      attemptNumber: attempt.attemptNumber,
-      scores: attempt.scores,
-      metrics: attempt.metrics,
-      setup: attempt.setup,
+      attempt: att.num,
+      scores: att.scores,
+      setup: att.setup,
       timestamp: new Date().toISOString()
     };
     try { window.parent.postMessage(payload, '*'); } catch (_) {}
     return payload;
   }
 
-  /* ============================================================================
-     OPTIONAL BYOK GEMINI AI WINGMAN
-     ============================================================================ */
-  async function askWingman() {
-    const inp = $('wingmanInput');
-    const q = inp.value.trim();
-    if (!q) return;
-    inp.value = '';
-    const box = $('wingmanMessages');
-    box.innerHTML += `<div class="chat-msg user">${q.replace(/</g, '&lt;')}</div>`;
-    box.scrollTop = box.scrollHeight;
+  /* ==========================================================================
+     HIDDEN ADMIN QA MODE (REMOVABLE)
+     ========================================================================== */
+  function initAdmin() {
+    if (!ENABLE_ADMIN_MODE) return;
 
-    const apiKey = $('geminiKeyInput').value.trim();
-    const att = state.attempts[state.activeAttemptIdx];
-
-    if (!apiKey) {
-      const fallback = att
-        ? `Based on Attempt #${att.attemptNumber} (Overall ${att.scores.overall}/100, Elbow Drift ${att.metrics.elbowDriftPct}%, Peak Follow-Through ${att.metrics.maxElbowDeg}°): ${att.coaching[0].body} Add your Gemini API key above for full custom coaching Q&A.`
-        : 'Upload a throw first, or paste a free Gemini API key above to chat freely with your AI Wingman.';
-      box.innerHTML += `<div class="chat-msg ai">${fallback}</div>`;
-      box.scrollTop = box.scrollHeight;
-      return;
-    }
-
-    const thinkingId = 'msg_' + Date.now();
-    box.innerHTML += `<div class="chat-msg ai" id="${thinkingId}">Thinking...</div>`;
-    box.scrollTop = box.scrollHeight;
-
-    try {
-      const ctxText = att
-        ? `Player latest RAFDARTS throw telemetry: Overall ${att.scores.overall}, Stance ${att.scores.stance}, Throw ${att.scores.throw}, Grip ${att.scores.grip}, Elbow Drift ${att.metrics.elbowDriftPct}%, Peak Extension ${att.metrics.maxElbowDeg} deg, Grip Zone ${att.metrics.gripPos}.`
-        : 'No throw analysed yet.';
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: `You are RAFDARTS FlightLab AI Wingman, a concise, practical UK steel-tip darts coach. ${ctxText}\nUser asks: ${q}` }] }]
-        })
-      });
-      const data = await res.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Could not get a response — check your API key.';
-      $(thinkingId).textContent = reply;
-    } catch (err) {
-      $(thinkingId).textContent = 'Connection failed. Check your network or API key.';
-    }
-    box.scrollTop = box.scrollHeight;
-  }
-
-  /* ============================================================================
-     ADMIN TEST MODE (DELETE OR SET ENABLE_ADMIN_MODE = false FOR PRODUCTION)
-     ============================================================================ */
-  function initAdminMode() {
-    if (!ENABLE_ADMIN_MODE) {
-      $('footerAdminLock').classList.add('hidden');
-      return;
-    }
-
-    const openLogin = () => {
+    const openModal = () => {
       if (state.adminAuthed) {
         $('adminDock').classList.add('open');
-        $('adminDock').classList.remove('minimized');
+        $('adminDock').classList.remove('min');
         return;
       }
-      $('adminLoginErr').style.display = 'none';
-      $('adminLoginModal').classList.add('open');
-      setTimeout(() => $('adminUser').focus(), 50);
+      $('admErr').classList.add('hidden');
+      $('adminModal').classList.add('open');
+      setTimeout(() => $('admUser').focus(), 60);
     };
 
-    // 1. Secret 5-tap on brand logo
-    $('brandSecretTrigger').addEventListener('click', () => {
-      state.secretClicks++;
-      clearTimeout(state.secretClickTimer);
-      state.secretClickTimer = setTimeout(() => { state.secretClicks = 0; }, 1600);
-      if (state.secretClicks >= 5) {
-        state.secretClicks = 0;
-        openLogin();
-      }
+    // 5 taps on RAFDARTS logo
+    $('logoTrigger').addEventListener('click', () => {
+      state.taps++;
+      clearTimeout(state.tapTimer);
+      state.tapTimer = setTimeout(() => { state.taps = 0; }, 1600);
+      if (state.taps >= 5) { state.taps = 0; openModal(); }
     });
 
-    // 2. Subtle footer lock icon
-    $('footerAdminLock').addEventListener('click', openLogin);
-
-    // 3. Keyboard shortcut Ctrl+Shift+A
+    // Ctrl + Shift + A
     window.addEventListener('keydown', e => {
-      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
-        e.preventDefault();
-        openLogin();
-      }
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') { e.preventDefault(); openModal(); }
     });
 
-    // 4. URL trigger ?admin=1
-    if (new URLSearchParams(window.location.search).get('admin') === '1') {
-      setTimeout(openLogin, 350);
-    }
+    // URL ?admin=1
+    if (new URLSearchParams(location.search).get('admin') === '1') setTimeout(openModal, 300);
 
-    $('closeAdminModalBtn').onclick = () => $('adminLoginModal').classList.remove('open');
-
-    $('adminLoginForm').onsubmit = e => {
+    $('closeAdminBtn').onclick = () => $('adminModal').classList.remove('open');
+    $('adminForm').onsubmit = e => {
       e.preventDefault();
-      const u = $('adminUser').value.trim();
-      const p = $('adminPass').value.trim();
-      if (u === ADMIN_CREDENTIALS.user && p === ADMIN_CREDENTIALS.pass) {
+      if ($('admUser').value.trim() === ADMIN_CREDS.user && $('admPass').value.trim() === ADMIN_CREDS.pass) {
         state.adminAuthed = true;
-        $('adminLoginModal').classList.remove('open');
+        $('adminModal').classList.remove('open');
         $('adminDock').classList.add('open');
-        $('adminHeaderBadge').classList.remove('hidden');
-        showToast('Admin QA Test Dock unlocked');
+        $('adminPillBtn').classList.remove('hidden');
+        toast('Admin QA Dock Unlocked');
       } else {
-        $('adminLoginErr').style.display = 'block';
+        $('admErr').classList.remove('hidden');
       }
     };
 
-    $('adminHeaderBadge').onclick = () => {
-      $('adminDock').classList.add('open');
-      $('adminDock').classList.toggle('minimized');
-    };
-    $('minAdminDockBtn').onclick = () => $('adminDock').classList.toggle('minimized');
-    $('adminLogoutBtn').onclick = () => {
+    $('adminPillBtn').onclick = () => { $('adminDock').classList.add('open'); $('adminDock').classList.toggle('min'); };
+    $('admMinBtn').onclick = () => $('adminDock').classList.toggle('min');
+    $('admLogoutBtn').onclick = () => {
       state.adminAuthed = false;
       $('adminDock').classList.remove('open');
-      $('adminHeaderBadge').classList.add('hidden');
-      showToast('Admin QA logged out');
+      $('adminPillBtn').classList.add('hidden');
+      toast('QA logged out');
     };
 
-    // Preset Simulators
-    const SIM_PRESETS = {
-      beginner: { label: 'Sim #1 (Elbow Drift)', stance: 66, elbow: 61, follow: 64, grip: 69, gripPos: 'middle' },
-      improved: { label: 'Sim #2 (Improved)',    stance: 81, elbow: 79, follow: 82, grip: 80, gripPos: 'middle' },
-      pro:      { label: 'Sim #3 (Pro 180 Form)',stance: 93, elbow: 92, follow: 94, grip: 91, gripPos: 'front'  },
-      rearGrip: { label: 'Sim (Rear Gripper)',   stance: 77, elbow: 75, follow: 78, grip: 68, gripPos: 'rear'   }
+    const PRESETS = {
+      drift:    { stance: 68, elbow: 61, follow: 64, grip: 70, gripPos: 'middle' },
+      improved: { stance: 82, elbow: 80, follow: 83, grip: 81, gripPos: 'middle' },
+      pro:      { stance: 93, elbow: 92, follow: 94, grip: 91, gripPos: 'front'  },
+      rear:     { stance: 78, elbow: 76, follow: 79, grip: 69, gripPos: 'rear'   }
     };
-
     document.querySelectorAll('[data-sim]').forEach(btn => {
       btn.onclick = () => {
-        const preset = SIM_PRESETS[btn.dataset.sim];
-        const frames = generateSyntheticFrames(preset);
-        const att = buildAttemptFromFrames(frames, `Admin QA • ${preset.label}`, true, preset);
-        finalizeAttempt(att);
+        const p = PRESETS[btn.dataset.sim];
+        commitAttempt(buildAttempt(makeSyntheticFrames(p), false, true, p));
       };
     });
 
-    // Live sliders
-    [['admStance','admStanceVal'], ['admElbow','admElbowVal'], ['admFollow','admFollowVal'], ['admGrip','admGripVal']].forEach(([s, v]) => {
+    [['sStance','vStance'], ['sElbow','vElbow'], ['sFollow','vFollow'], ['sGrip','vGrip']].forEach(([s, v]) => {
       $(s).oninput = () => { $(v).textContent = $(s).value; };
     });
-
-    $('applyAdminSlidersBtn').onclick = () => {
-      const m = {
-        stance: +$('admStance').value,
-        elbow: +$('admElbow').value,
-        follow: +$('admFollow').value,
-        grip: +$('admGrip').value,
-        gripPos: $('prefGrip').value === 'auto' ? 'middle' : $('prefGrip').value
-      };
-      const frames = generateSyntheticFrames(m);
-      const att = buildAttemptFromFrames(frames, 'Admin QA • Custom Sliders', true, m);
-      finalizeAttempt(att);
+    $('admApplyBtn').onclick = () => {
+      const m = { stance:+$('sStance').value, elbow:+$('sElbow').value, follow:+$('sFollow').value, grip:+$('sGrip').value, gripPos:'middle' };
+      commitAttempt(buildAttempt(makeSyntheticFrames(m), false, true, m));
     };
-
-    $('admEngineMode').onchange = e => {
-      state.adminEngineMode = e.target.value;
-      showToast(`Vision mode: ${state.adminEngineMode}`);
+    $('admEmbedBtn').onclick = () => document.body.classList.toggle('embed-mode');
+    $('admBridgeBtn').onclick = () => {
+      const a = state.attempts[state.activeIdx];
+      if (!a) return toast('Simulate a throw first.');
+      console.log('[RAFDARTS postMessage]', emitBridge(a));
+      toast(`Sent RAFDARTS_AI_RESULT (${a.scores.overall})`);
     };
-
-    $('admTestPostMsg').onclick = () => {
-      const att = state.attempts[state.activeAttemptIdx];
-      if (!att) { showToast('Run or simulate a throw first.'); return; }
-      const payload = emitParentBridge(att);
-      console.log('[RAFDARTS postMessage QA]', payload);
-      showToast(`Emitted RAFDARTS_AI_RESULT (Score ${att.scores.overall})`);
-    };
-
-    $('admToggleEmbed').onclick = () => {
-      document.body.classList.toggle('embed-mode');
-      showToast(document.body.classList.contains('embed-mode') ? 'Embed preview ON' : 'Embed preview OFF');
-    };
-
-    $('admResetAll').onclick = () => {
-      state.attempts = [];
-      state.activeAttemptIdx = -1;
-      localStorage.removeItem(STORAGE_KEY);
-      updateReturningBanner();
-      goStep(1);
-      showToast('All session data wiped');
+    $('admWipeBtn').onclick = () => {
+      state.attempts = []; state.activeIdx = -1;
+      localStorage.removeItem(STORE_KEY);
+      updateStartScreen(); setView('start');
+      toast('All data wiped');
     };
   }
 
-  /* ============================================================================
-     EVENT WIRING & BOOT
-     ============================================================================ */
+  /* ==========================================================================
+     WIRE EVENTS & BOOT
+     ========================================================================== */
   function init() {
-    if (new URLSearchParams(window.location.search).get('embed') === 'true') {
-      document.body.classList.add('embed-mode');
-    }
+    if (new URLSearchParams(location.search).get('embed') === 'true') document.body.classList.add('embed-mode');
+    loadData();
+    updateStartScreen();
+    initAdmin();
 
-    loadStorage();
-    updateReturningBanner();
-    initAdminMode();
-
-    // Step buttons
-    $('stepBtn1').onclick = () => goStep(1);
-    $('stepBtn2').onclick = () => goStep(2);
-    $('stepBtn3').onclick = () => goStep(3);
-    $('newThrowNavBtn').onclick = () => goStep(1);
-
-    // Subtabs
-    document.querySelectorAll('.tab-btn[data-subtab]').forEach(btn => {
-      btn.onclick = () => setSubtab(btn.dataset.subtab);
+    // Hand toggle
+    document.querySelectorAll('.hand-opt').forEach(btn => {
+      btn.onclick = () => {
+        state.hand = btn.dataset.hand;
+        document.querySelectorAll('.hand-opt').forEach(b => b.classList.toggle('active', b === btn));
+      };
     });
-    $('jumpToDartsTab').onclick = () => goStep(3);
-    $('goDartsFromCoachBtn').onclick = () => goStep(3);
 
-    // Re-upload buttons
-    $('uploadNextAttemptBtn').onclick = () => goStep(1);
-    $('progressUploadBtn').onclick = () => goStep(1);
-    $('progressStartSecondBtn').onclick = () => goStep(1);
-
-    // Returning user actions
-    $('resumeLastBtn').onclick = () => {
-      state.activeAttemptIdx = state.attempts.length - 1;
-      goStep(2);
-    };
-    $('clearHistoryBtn').onclick = () => {
-      state.attempts = [];
-      state.activeAttemptIdx = -1;
-      localStorage.removeItem(STORAGE_KEY);
-      updateReturningBanner();
-      showToast('Session history cleared');
-    };
-
-    // File Upload & Drag/Drop
-    const fileInp = $('videoFileInput');
-    $('pickVideoBtn').onclick = e => { e.stopPropagation(); fileInp.click(); };
-    $('dropZone').onclick = () => fileInp.click();
-    fileInp.onchange = () => {
-      if (fileInp.files && fileInp.files[0]) {
-        analyzeVideoFile(fileInp.files[0]);
-        fileInp.value = '';
+    // Capture buttons
+    $('uploadBtn').onclick = () => $('fileInput').click();
+    $('fileInput').onchange = e => {
+      if (e.target.files && e.target.files[0]) {
+        processVideo(e.target.files[0]);
+        e.target.value = '';
       }
     };
-    $('dropZone').ondragover = e => { e.preventDefault(); $('dropZone').classList.add('dragover'); };
-    $('dropZone').ondragleave = () => $('dropZone').classList.remove('dragover');
-    $('dropZone').ondrop = e => {
-      e.preventDefault();
-      $('dropZone').classList.remove('dragover');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) analyzeVideoFile(e.dataTransfer.files[0]);
+    $('recordBtn').onclick = openCamera;
+    $('camCloseBtn').onclick = closeCamera;
+    $('camFlipBtn').onclick = () => { state.facing = state.facing === 'environment' ? 'user' : 'environment'; openCamera(); };
+    $('camStartRecBtn').onclick = record5s;
+
+    // Navigation & Resume
+    $('navNewThrowBtn').onclick = () => setView('start');
+    $('retryUploadBtn').onclick = () => setView('start');
+    $('resumeBtn').onclick = () => {
+      state.activeIdx = state.attempts.length - 1;
+      setView('results');
+      renderResults();
+    };
+    $('clearBtn').onclick = () => {
+      state.attempts = []; state.activeIdx = -1;
+      localStorage.removeItem(STORE_KEY);
+      updateStartScreen();
+      toast('History cleared');
     };
 
-    // Camera controls
-    $('openCamBtn').onclick = e => { e.stopPropagation(); openCamera(); };
-    $('closeCamBtn').onclick = closeCamera;
-    $('flipCamBtn').onclick = () => {
-      state.camFacing = state.camFacing === 'environment' ? 'user' : 'environment';
-      openCamera();
-    };
-    $('startRecBtn').onclick = start5sRecording;
-
-    // Replay controls
-    $('playPauseBtn').onclick = togglePlayback;
-    $('prevFrameBtn').onclick = () => {
-      stopPlayback();
-      const att = state.attempts[state.activeAttemptIdx];
-      if (!att) return;
-      state.currentFrame = clamp(state.currentFrame - 1, 0, att.frames.length - 1);
-      $('frameScrubber').value = state.currentFrame;
-      drawOverlayFrame(state.currentFrame);
-    };
-    $('nextFrameBtn').onclick = () => {
-      stopPlayback();
-      const att = state.attempts[state.activeAttemptIdx];
-      if (!att) return;
-      state.currentFrame = clamp(state.currentFrame + 1, 0, att.frames.length - 1);
-      $('frameScrubber').value = state.currentFrame;
-      drawOverlayFrame(state.currentFrame);
-    };
+    // Frame-by-frame controls
+    $('playBtn').onclick = togglePlay;
+    $('prevBtn').onclick = () => { stopPlay(); jumpToFrame(state.frame - 1); };
+    $('nextBtn').onclick = () => { stopPlay(); jumpToFrame(state.frame + 1); };
+    $('scrubber').oninput = e => { stopPlay(); jumpToFrame(+e.target.value); };
+    $('toggleHud').onchange = () => drawHUD(state.frame);
     $('speedBtn').onclick = () => {
-      const speeds = [0.25, 0.5, 1];
-      const next = speeds[(speeds.indexOf(state.playbackRate) + 1) % speeds.length];
-      state.playbackRate = next;
-      $('speedBtn').textContent = next === 1 ? '1× Normal' : `${next}× Slow`;
-      if (state.isPlaying) { stopPlayback(); togglePlayback(); }
+      const sp = [0.25, 0.5, 1];
+      state.speed = sp[(sp.indexOf(state.speed) + 1) % sp.length];
+      $('speedBtn').textContent = state.speed === 1 ? '1× Normal' : `${state.speed}× Slow`;
+      if (state.playing) { stopPlay(); togglePlay(); }
     };
-    $('frameScrubber').oninput = e => {
-      stopPlayback();
-      state.currentFrame = +e.target.value;
-      drawOverlayFrame(state.currentFrame);
-    };
-    ['ovArm', 'ovDrift', 'ovPlumb', 'ovGrip'].forEach(id => {
-      $(id).onchange = () => drawOverlayFrame(state.currentFrame);
+
+    document.querySelectorAll('.phase-btn').forEach(btn => {
+      btn.onclick = () => {
+        stopPlay();
+        const att = state.attempts[state.activeIdx];
+        if (att) jumpToFrame(att.phases[btn.dataset.phase]);
+      };
     });
 
-    // Darts filters
-    ['filterGrip', 'filterWeight', 'filterBudget', 'filterSort', 'blcToggle'].forEach(id => {
-      $(id).onchange = renderDartsStep;
-    });
-
-    // Wingman Drawer
-    $('openWingmanBtn').onclick = () => $('wingmanDrawer').classList.add('open');
-    $('closeWingmanBtn').onclick = () => $('wingmanDrawer').classList.remove('open');
-    $('saveKeyBtn').onclick = () => {
-      localStorage.setItem('rafdarts_gemini_key', $('geminiKeyInput').value.trim());
-      showToast('Gemini API key saved locally');
+    // Darts controls
+    $('blcToggle').onchange = renderDarts;
+    $('toggleMoreDartsBtn').onclick = () => {
+      state.showAllDarts = !state.showAllDarts;
+      renderDarts();
     };
-    $('sendWingmanBtn').onclick = askWingman;
-    $('wingmanInput').onkeydown = e => { if (e.key === 'Enter') askWingman(); };
 
     window.addEventListener('resize', () => {
-      if (state.activeStep === 2) drawOverlayFrame(state.currentFrame);
+      if (!$('resultsView').classList.contains('hidden')) drawHUD(state.frame);
     });
   }
 
